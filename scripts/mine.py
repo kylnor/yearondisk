@@ -474,6 +474,56 @@ def decode_imessage_attributed_body(blob: bytes) -> str:
     return blob[start:start + length].decode("utf-8", "ignore").strip()
 
 
+def mine_apple_mail(home: pathlib.Path, year: int):
+    """Read aggregate 2026 sent/received email counts from macOS Apple Mail Envelope Index (zero PII)."""
+    out = {"present": False, "sent_count": 0, "received_count": 0, "total_count": 0, "accounts_count": 0}
+    if sys.platform != "darwin":
+        return out
+    mail_root = home / "Library/Mail"
+    if not mail_root.exists():
+        return out
+    cands = sorted(mail_root.glob("V*/MailData/Envelope Index"), reverse=True)
+    if not cands:
+        return out
+    db = cands[0]
+    tmp_dir = pathlib.Path(tempfile.mkdtemp(prefix="yod-mail-"))
+    try:
+        for suf in ("", "-wal", "-shm"):
+            src = pathlib.Path(str(db) + suf)
+            if src.exists():
+                shutil.copy2(src, tmp_dir / src.name)
+        con = sqlite3.connect(f"file:{tmp_dir / db.name}?mode=ro", uri=True)
+        start_ts = int(datetime.datetime(year, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+        end_ts = int(datetime.datetime(year + 1, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+        rows = con.execute("""
+            SELECT mb.url, COUNT(*)
+            FROM messages m
+            JOIN mailboxes mb ON mb.ROWID = m.mailbox
+            WHERE m.date_received >= ? AND m.date_received < ? AND COALESCE(m.deleted, 0) = 0
+            GROUP BY mb.url
+        """, (start_ts, end_ts)).fetchall()
+        con.close()
+        accts = set()
+        for url, cnt in rows:
+            u = str(url or "")
+            if "://" in u:
+                accts.add(u.split("://", 1)[1].split("/", 1)[0])
+            if re.search(r'/(sent|sent%20messages|sent%20mail)(/|$)', u, re.I):
+                out["sent_count"] += cnt
+            elif not re.search(r'/(trash|deleted|junk|spam|drafts)(/|$)', u, re.I):
+                out["received_count"] += cnt
+        out["total_count"] = out["sent_count"] + out["received_count"]
+        out["accounts_count"] = len(accts)
+        out["present"] = out["total_count"] > 0
+    except PermissionError:
+        out["permission_needed"] = True
+    except Exception:
+        pass
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+    return out
+
+
 def mine_imessage(home: pathlib.Path, year: int):
     """Mine aggregate 2026 iMessage counts on macOS (zero names, numbers, or message text stored)."""
     out = {"present": False}
@@ -977,6 +1027,7 @@ def main():
     gh = {"present": False} if args.skip_github else mine_github(args.year)
     vault = mine_vault(home, args.vault)
     imessage = {"present": False} if args.skip_imessage else mine_imessage(home, args.year)
+    email_stats = mine_apple_mail(home, args.year)
     shell_hist = mine_shell_history(home, args.year)
     browser = {"present": False} if args.skip_browser else mine_browsers_and_screenshots(home, args.year)
 
@@ -1043,6 +1094,7 @@ def main():
             "github_calendar": gh.get("calendar", []),
             "vault": vault,
             "imessage": imessage,
+            "email": email_stats,
             "shell": shell_hist,
             "browser": browser,
             "mcp_inbox": {"present": False},

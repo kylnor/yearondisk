@@ -634,6 +634,7 @@ function buildSlideDefs() {
   const ghContribs = T.gh_contributions || 0;
   const browser = S.browser || {};
   const imsg = S.imessage || {};
+  const email = S.email || {};
   const shell = S.shell || {};
   const fleet = Array.isArray(S.fleet) ? S.fleet : [];
 
@@ -932,34 +933,76 @@ function buildSlideDefs() {
     }
   });
 
-  // 7. Humans vs. AI Communication (+ Browser / iMessage)
+  // 7. Humans vs. AI Communication (Texts + Emails + AI Fleet)
   defs.push({
-    id: '07-humans-vs-ai', label: '07 Humans vs AI', dur: 4.0,
+    id: '07-humans-vs-ai', label: '07 Humans vs AI', dur: 4.2,
     draw(ctx, W, H, p, t, isInsta) {
       const u = makeCtxTools(ctx, W, H);
       u.bgGrad('#141029', '#07090f', t);
       u.chrome('HUMANS VS. AI', 6, defs.length, isInsta);
       const e = ease(p * 1.45);
-      const y0 = isInsta ? 200 : 270;
+      const y0 = isInsta ? 196 : 268;
       const humanPrompts = T.prompts_human || 0;
       const a2a = T.prompts_agent_to_agent || 0;
       const wordsYou = T.words_you || 0;
       const wordsBack = T.words_back_est || 0;
       const amp = wordsYou > 0 ? Math.round(wordsBack / wordsYou) : 0;
 
-      if (imsg.present) {
-        const sent = imsg.sent_count || 0;
-        const ratio = sent > 0 ? (humanPrompts / sent).toFixed(1) : '0';
-        u.setFont(26, 700, MONO); u.txt('LOCAL IMESSAGE VS. AI PROMPTS', u.PAD, y0, PAL.rose);
-        u.setFont(isInsta ? 132 : 148, 900, SANS); u.txt(`${ratio}x AI`, u.PAD - 6, y0 + 148, PAL.txt);
-        u.setFont(34, 700, SANS); u.txt(`${fmt(humanPrompts)} prompts to AI vs ${fmt(sent)} texts to humans.`, u.PAD, y0 + 216, PAL.rose);
+      if (imsg.present || email.present) {
+        const txtSent = imsg.sent_count || 0;
+        const txtRecv = imsg.received_count || 0;
+        const emSent = email.sent_count || 0;
+        const emRecv = email.received_count || 0;
+        const humanTotal = txtSent + txtRecv + emSent + emRecv;
+        const aiVsEmail = emSent > 0 ? (humanPrompts / emSent).toFixed(1) : '0';
 
-        const cy = isInsta ? 485 : 610;
-        u.card(u.PAD, cy, u.CW, isInsta ? 310 : 355, 'rgba(255,61,129,0.34)');
-        u.setFont(22, 700, MONO); u.txt('AGENT-TO-AGENT CHATTER', u.PAD + 32, cy + 52, PAL.dim);
-        u.setFont(isInsta ? 88 : 102, 900, SANS); u.txt(fmt(a2a * e), u.PAD + 32, cy + 148, PAL.lime);
-        u.setFont(27, 600, SANS);
-        u.wrap(`Your agents exchanged ${fmt(a2a)} internal messages while sending ${shortNum(wordsBack)} words back to you (${amp}x amplification).`, u.PAD + 32, cy + 206, u.CW - 64, 38, PAL.txt);
+        u.setFont(25, 700, MONO); u.txt('TEXTS, EMAILS & AI · FULL COMMS', u.PAD, y0, PAL.rose);
+        u.setFont(isInsta ? 136 : 154, 900, SANS); u.txt(fmt(humanTotal * e), u.PAD - 6, y0 + 144, PAL.txt);
+        u.setFont(32, 700, SANS);
+        const subLine = emSent > 0
+          ? `texts & emails crossed your life. You sent ${aiVsEmail}x more AI prompts than emails.`
+          : `texts & messages exchanged with humans across ${DATA.year}.`;
+        u.wrap(subLine, u.PAD, y0 + 206, u.CW, 43, PAL.rose);
+
+        // 3 stacked channel ledger cards: TEXTS | EMAILS | AI FLEET
+        const startY = isInsta ? 500 : 620;
+        const rowH = isInsta ? 215 : 265;
+        const gap = isInsta ? 22 : 28;
+        const rows = [
+          {
+            tag: `TEXTS (IMESSAGE / SMS)${imsg.unique_threads ? ' · ' + fmt(imsg.unique_threads) + ' THREADS' : ''}`,
+            leftLbl: 'SENT', leftVal: fmt(txtSent * e),
+            rightLbl: 'RECEIVED', rightVal: fmt(txtRecv * e),
+            col: PAL.cyan, stroke: 'rgba(34,225,255,0.34)'
+          },
+          {
+            tag: `EMAILS${email.accounts_count ? ' · ' + email.accounts_count + ' ACCOUNTS' : ''}`,
+            leftLbl: 'SENT', leftVal: fmt(emSent * e),
+            rightLbl: 'RECEIVED', rightVal: fmt(emRecv * e),
+            col: PAL.amber, stroke: 'rgba(255,159,28,0.34)'
+          },
+          {
+            tag: `AI FLEET · ${fmt(amp)}X WORD AMPLIFICATION`,
+            leftLbl: 'PROMPTS SENT', leftVal: fmt(humanPrompts * e),
+            rightLbl: 'AGENT-TO-AGENT', rightVal: fmt(a2a * e),
+            col: PAL.lime, stroke: 'rgba(196,255,61,0.34)'
+          },
+        ];
+        rows.forEach((r, idx) => {
+          const ry = startY + idx * (rowH + gap);
+          u.card(u.PAD, ry, u.CW, rowH, r.stroke);
+          u.setFont(20, 700, MONO); u.txt(r.tag, u.PAD + 30, ry + 44, r.col);
+          const midX = u.PAD + u.CW / 2 + 12;
+          // Left col (Sent)
+          u.setFont(19, 600, MONO); u.txt(r.leftLbl, u.PAD + 30, ry + 84, PAL.dim);
+          u.setFont(isInsta ? 62 : 72, 900, SANS); u.txt(r.leftVal, u.PAD + 30, ry + (isInsta ? 156 : 172), PAL.txt);
+          // Divider
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(midX - 24, ry + 66); ctx.lineTo(midX - 24, ry + rowH - 28); ctx.stroke();
+          // Right col (Received)
+          u.setFont(19, 600, MONO); u.txt(r.rightLbl, midX, ry + 84, PAL.dim);
+          u.setFont(isInsta ? 62 : 72, 900, SANS); u.txt(r.rightVal, midX, ry + (isInsta ? 156 : 172), r.col);
+        });
       } else {
         const a2aRatio = humanPrompts > 0 ? (a2a / humanPrompts).toFixed(2) : '0';
         u.setFont(26, 700, MONO); u.txt('HUMAN-TO-AI VS. AGENT-TO-AGENT', u.PAD, y0, PAL.rose);
@@ -1076,10 +1119,10 @@ function buildSlideDefs() {
         ['EST. API VALUE', `${usd(T.api_list_usd || 0)} (${T.arbitrage_multiplier || 0}X)`],
         ['DIRECT PROMPTS', fmt(T.prompts_human || 0)],
         [ghContribs > 0 ? 'GITHUB CONTRIBS' : 'LOCAL COMMITS', ghContribs > 0 ? `${fmt(ghContribs)} (${T.gh_streak || 0}D)` : fmt(T.git_commits || 0)],
-        ['MERGED PRS', T.gh_prs_merged ? `${fmt(T.gh_prs_merged)} / ${fmt(T.gh_prs_authored || 0)}` : fmt(T.linked_prs || 0)],
         ['LOCAL GIT LOC', `+${shortNum(T.git_lines_added || 0)} / -${shortNum(T.git_lines_deleted || 0)}`],
         ['SHELL LEVERAGE', `${T.leverage_ratio || 0}X AGENT`],
-        [browser.present ? 'BROWSER VISITS' : 'SUBAGENTS', browser.present ? `${fmt(browser.total_visits || 0)} (${fmt(browser.web_ai_visits || 0)} AI)` : fmt(T.subagents_spawned || 0)],
+        [imsg.present ? 'TEXTS OUT / IN' : 'MERGED PRS', imsg.present ? `${shortNum(imsg.sent_count || 0)} / ${shortNum(imsg.received_count || 0)}` : fmt(T.gh_prs_merged || 0)],
+        [email.present ? `EMAILS (${email.accounts_count || 1} ACCTS)` : 'BROWSER VISITS', email.present ? `${shortNum(email.sent_count || 0)} / ${shortNum(email.received_count || 0)}` : `${fmt(browser.total_visits || 0)} (${fmt(browser.web_ai_visits || 0)} AI)`],
       ];
       rows.forEach(r => {
         u.setFont(24, 600, MONO); u.txt(r[0], x + pad, y, PAL.ink);
@@ -1229,6 +1272,8 @@ function tick(now) {
 }
 
 function buildCaptionText() {
+  const imsg = S.imessage || {};
+  const email = S.email || {};
   const lines = [
     `${DATA.name ? DATA.name + "'s " : "My "}Year on Disk ${DATA.year}: ${E.persona}`,
     '',
@@ -1236,6 +1281,8 @@ function buildCaptionText() {
     `-> ${usd(T.api_list_usd || 0)} est. list API value (${T.arbitrage_multiplier || 0}x subscription arbitrage)`,
     T.gh_contributions ? `-> ${fmt(T.gh_contributions)} GitHub contributions (${T.gh_streak || 0}-day streak, ${fmt(T.gh_prs_merged || 0)} merged PRs)` : `-> ${fmt(T.git_commits || 0)} local Git commits across ${fmt(T.git_repos || 0)} repos`,
     T.git_lines_added ? `-> +${shortNum(T.git_lines_added)} / -${shortNum(T.git_lines_deleted || 0)} local Git LOC` : null,
+    imsg.present ? `-> Texts: ${fmt(imsg.sent_count || 0)} sent / ${fmt(imsg.received_count || 0)} received` : null,
+    email.present ? `-> Emails (${email.accounts_count || 1} accounts): ${fmt(email.sent_count || 0)} sent / ${fmt(email.received_count || 0)} received` : null,
     T.leverage_ratio ? `-> ${T.leverage_ratio}x agent-to-human shell leverage (${fmt(T.shell_commands || 0)} agent cmds)` : null,
     `-> Peak hour: ${hourLabel(B.peak_hour ?? 6)} (${B.dawn_share_pct || 0}% before 8 AM)`,
     '',
@@ -1415,17 +1462,18 @@ function renderSiteContent() {
 
   const c2 = document.createElement('div'); c2.className = 'panel';
   const imsg = S.imessage || {};
+  const email = S.email || {};
   const amp = (T.words_you || 0) > 0 ? Math.round((T.words_back_est || 0) / T.words_you) : 0;
   const c2h = document.createElement('h3'); c2h.textContent = 'Humans vs. AI comms';
-  const c2s = document.createElement('span'); c2s.textContent = imsg.present ? 'IMESSAGE + AI' : `${amp}X AMPLIFICATION`;
+  const c2s = document.createElement('span'); c2s.textContent = (imsg.present || email.present) ? `${email.accounts_count || 1} ACCTS + SMS` : `${amp}X AMPLIFICATION`;
   c2h.appendChild(c2s);
   const c2g = document.createElement('div'); c2g.className = 'stat-mini-grid';
   const localVsWeb = (browser.web_ai_visits || 0) > 0 ? ((T.prompts_human || 0) / browser.web_ai_visits).toFixed(1) + 'x' : 'N/A';
-  const c2Stats = imsg.present ? [
-    [fmt(imsg.sent_count || 0), 'Texts sent to humans'],
-    [fmt(T.prompts_human || 0), 'Prompts sent to AI'],
-    [fmt(T.prompts_agent_to_agent || 0), 'Agent-to-agent msgs'],
-    [localVsWeb, 'Local CLI vs Web AI'],
+  const c2Stats = (imsg.present || email.present) ? [
+    [fmt(imsg.sent_count || 0), `Texts sent · ${fmt(imsg.received_count || 0)} recv`],
+    [fmt(email.sent_count || 0), `Emails sent · ${fmt(email.received_count || 0)} recv`],
+    [fmt(T.prompts_human || 0), `AI prompts · ${fmt(T.prompts_agent_to_agent || 0)} A2A`],
+    [`${amp}x`, `Words back · ${localVsWeb} CLI vs Web`],
   ] : [
     [fmt(T.prompts_human || 0), 'Human -> AI prompts'],
     [fmt(T.prompts_agent_to_agent || 0), 'Agent -> Agent msgs'],

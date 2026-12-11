@@ -311,13 +311,13 @@ function buildSlides(D) {
 
   // 1. BOOT
   S.push({
-    label: `${D.year} AI OMNI-WRAPPED`, mood: 0.45, d: 6.5,
+    label: `YEAR ON DISK · ${D.year}`, mood: 0.45, d: 6.5,
     f(st) {
       X.globalAlpha = ease(st / 0.65);
       font(28, 700, MONO); T(`${(D.name || 'YOU').toUpperCase()} · ${manifest.length} VERIFIED SOURCES`, PAD, 275, C.amber);
       font(152, 900, SANS); T(String(D.year), PAD - 6, 435, C.txt);
-      font(92, 800, SANS); T('OMNI AI', PAD - 4, 542, C.lime);
-      T('WRAPPED.', PAD - 4, 638, C.txt);
+      font(92, 800, SANS); T('YEAR ON', PAD - 4, 542, C.lime);
+      T('DISK.', PAD - 4, 638, C.txt);
       font(34, 500, SANS);
       wrap(E.one_line || '', W_IN).forEach((ln, i) => T(ln, PAD, 718 + i * 48, C.dim));
       X.globalAlpha = 1;
@@ -768,7 +768,7 @@ function drawReceipt(D, st) {
     X.beginPath(); X.moveTo(x + pad, y); X.lineTo(x + w - pad, y); X.stroke();
     X.setLineDash([]); y += 46;
   };
-  font(52, 900, SANS); T(`${(D.name || 'AI').toUpperCase()} OMNI WRAPPED ${D.year}`, x + w / 2, y, C.ink, 'center'); y += 40;
+  font(52, 900, SANS); T(`${(D.name || 'MY').toUpperCase()} YEAR ON DISK ${D.year}`, x + w / 2, y, C.ink, 'center'); y += 40;
   font(21, 600, MONO); T('LOCAL-FIRST TELEMETRY RECEIPT', x + w / 2, y, '#4a453c', 'center'); y += 32;
   dash();
 
@@ -792,7 +792,7 @@ function drawReceipt(D, st) {
     bx += bw + 2 + Math.floor(rnd() * 5);
   }
   y += 96;
-  font(21, 700, MONO); T('AI-OMNI-WRAPPED · 100% LOCAL · ZERO UPLOADS', x + w / 2, y, C.ink, 'center');
+  font(21, 700, MONO); T('YEARONDISK.COM · 100% LOCAL · ZERO UPLOADS', x + w / 2, y, C.ink, 'center');
   X.restore();
 }
 
@@ -918,7 +918,7 @@ function dl(blob, name) {
 }
 function saveImage() {
   const s = SL[cur]; drawSlideAt(cur, s.d + 1, now());
-  cv.toBlob(b => dl(b, `omni-wrapped-${DATA.year}-${String(cur + 1).padStart(2, '0')}.png`), 'image/png');
+  cv.toBlob(b => dl(b, `yearondisk-${DATA.year}-${String(cur + 1).padStart(2, '0')}.png`), 'image/png');
 }
 function pickMime(withAudio) {
   const list = withAudio
@@ -937,7 +937,7 @@ function record(all) {
   const mr = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 12e6 }), chunks = [];
   mr.ondataavailable = e => e.data.size && chunks.push(e.data);
   mr.onstop = () => {
-    dl(new Blob(chunks, { type: mime }), `omni-wrapped-${DATA.year}-${all ? 'full' : String(cur + 1).padStart(2, '0')}.${mime.includes('mp4') ? 'mp4' : 'webm'}`);
+    dl(new Blob(chunks, { type: mime }), `yearondisk-${DATA.year}-${all ? 'full' : String(cur + 1).padStart(2, '0')}.${mime.includes('mp4') ? 'mp4' : 'webm'}`);
     rec = null; $('rec').classList.add('hide'); $('tools').classList.remove('hide'); $('prog').classList.remove('hide');
   };
   paused = false; rec = { single: !all };
@@ -1024,7 +1024,7 @@ def main():
     args = ap.parse_args()
 
     data = json.loads(args.data.read_text())
-    title = f"{data.get('name', 'AI')} Omni-Wrapped {data.get('year', 2026)}"
+    title = f"{data.get('name', 'My')} Year on Disk {data.get('year', 2026)}"
     safe_json = json.dumps(data).replace("</", "<\\/")
     html = HTML_TEMPLATE.replace("__TITLE__", title).replace("__DATA_JSON__", safe_json)
     if args.inline:

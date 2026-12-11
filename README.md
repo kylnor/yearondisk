@@ -1,8 +1,8 @@
-# ai-omni-wrapped
+# Year on Disk (`yearondisk.com`)
 
-A 100% local, zero-upload AI Year-in-Review generator and agent `SKILL.md` for builders who actually live inside coding agents.
+A 100% local, zero-upload year-in-review generator and agent `SKILL.md` for builders who live inside AI coding agents.
 
-Instead of asking you to wait on chat export emails or hand OAuth tokens to a third-party website, `ai-omni-wrapped` reads what is already on your disk (and optionally merges whatever read-only MCPs you already trust in your agent session, like **Slashy** for email/calendar or **Sunsama** for tasks) and renders a standalone 1080x1920 WebGL + Canvas 2D story deck with PNG and MP4/WebM export.
+Instead of waiting on chat export emails or handing OAuth tokens to a third-party website, **Year on Disk** reads what is already sitting on your machine (and optionally merges read-only MCPs you already trust, like **Slashy** for email/calendar or **Sunsama** for tasks) and renders a standalone 1080x1920 WebGL + Canvas 2D story deck with PNG export, MP4/WebM video recording, and an offline Web Audio synth beat.
 
 ## What it mines locally (zero dependencies, Python 3.9+)
 
@@ -11,10 +11,10 @@ Instead of asking you to wait on chat export emails or hand OAuth tokens to a th
 - **Gemini CLI & Antigravity:** `~/.gemini/antigravity-cli/conversation_summaries.db`, `~/.gemini/tmp/*/chats/*.json`, and T3 Antigravity transcripts.
 - **T3 Code:** `~/.t3/userdata/statev2.sqlite` (separates `createdBy: "user"` vs `"agent"`, tracks mobile vs web prompts, subagents, shell commands, compactions, and emergency stops).
 - **Cursor:** `state.vscdb` (macOS, Linux, Windows).
-- **The Bill You Didn't Pay (API Arbitrage):** computes honest cache-adjusted list-price API value across Opus/Sonnet/Haiku + Codex rates vs. your flat subscription spend.
-- **iMessage "Humans vs. AI" (macOS `chat.db`):** decodes both `text` and `attributedBody` blobs locally (zero names, phone numbers, or bodies stored) to compare words and `"please"` to AI vs. humans, top Tapback, top emojis, and triple-text bursts. Requires macOS Full Disk Access for your terminal/harness; skips cleanly if unavailable.
+- **The Bill You Didn't Pay (API Arbitrage):** honest cache-adjusted list-price API value across Opus/Sonnet/Haiku + Codex rates vs. your flat subscription spend.
+- **iMessage "Humans vs. AI" (macOS `chat.db`):** decodes both `text` and `attributedBody` blobs locally (zero names, phone numbers, or bodies stored) to compare words and `"please"` to AI vs. humans, top Tapback, top emojis, and triple-text bursts.
 - **Shell History ("Human vs. Agent Leverage"):** parses `.zsh_history`, `.bash_history`, and `fish_history` (base binaries only, arguments stripped) to compute your agent-to-human command ratio plus `sudo`, `kill -9`, and `rm -rf` counts.
-- **Browser Confessional & Screenshots:** safely snapshots Chrome, Arc, Brave, Edge, Dia, and Safari SQLite history to extract **hostnames only** (`localhost` refreshes, Web AI vs. Terminal AI split, top 5 domains) plus 2026 screenshot counts.
+- **Browser Confessional & Screenshots:** safely snapshots Chrome, Arc, Brave, Edge, Dia, and Safari SQLite history for **hostnames only** (`localhost` refreshes, Web AI vs. Terminal AI split, top 5 domains) plus 2026 screenshot counts.
 - **GitHub GraphQL (`gh`) & Local Git:** live 2026 contribution heatmap, PRs authored/merged, unbroken streak, plus SHA-deduplicated local commits and `--numstat` LOC.
 - **Local Markdown vaults:** `~/00system-vault` or any `--vault` folder (Obsidian, etc.).
 - **Offline Procedural Synth Beat (Web Audio API):** muted by default with a `Sound: Off / On` toggle, zero MP3 files, mixes straight into `Full video` exports.
@@ -24,20 +24,26 @@ Instead of asking you to wait on chat export emails or hand OAuth tokens to a th
 ## Quick Start
 
 ```bash
-# 1. Mine local telemetry (fast 10-20s parallel scan, zero uploads)
-python3 scripts/mine.py --year 2026 --out out/wrapped.json
-
-# 2. Build the offline 1080x1920 deck (PNG + video export included)
-python3 scripts/build_deck.py --data out/wrapped.json --out out/wrapped-2026.html
+# One-command run (mines locally + builds + opens your 1080x1920 deck)
+./bin/yearondisk --year 2026
 ```
 
-Open `out/wrapped-2026.html` in any browser. Tap **Edit** to scrub or tweak any line before hitting **Save PNG** or **Full video**, or click **Merge web export** to fold in Claude/ChatGPT/Gemini Takeout zips locally.
+Or step-by-step:
+
+```bash
+python3 scripts/mine.py --year 2026 --out out/yearondisk.json
+python3 scripts/build_deck.py --data out/yearondisk.json --out out/yearondisk-2026.html
+```
 
 ## Install as an Agent Skill
 
-Copy or symlink this folder into your agent's skills directory (for example `~/.claude/skills/ai-omni-wrapped` or `~/.gemini/skills/ai-omni-wrapped`) and ask your agent:
+Copy or symlink this folder into your agent's skills directory (for example `~/.claude/skills/yearondisk` or `~/.gemini/skills/yearondisk`) and ask your agent:
 
-> "Run ai-omni-wrapped for 2026 and include my connected MCPs."
+> "Run Year on Disk for 2026 and include my connected MCPs."
+
+## Landing Site
+
+The static landing page for **yearondisk.com** lives in [site/index.html](site/index.html) (zero external dependencies, ready for Cloudflare Pages or Workers).
 
 ## License
 

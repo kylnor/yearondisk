@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Year on Disk · Local-first AI year in review</title>
+<meta name="description" content="Mine your local Claude, Codex, Gemini, Git, GitHub, iMessage, and browser logs into an offline 9:16 story video and thermal receipt. Zero uploads.">
+<style>
+:root{
+  --bg:#f6f4ee;
+  --surface:#ffffff;
+  --surface-tint:#eeebe2;
+  --ink:#0e1118;
+  --muted:#52596b;
+  --rule:rgba(14,17,24,.12);
+  --accent:#d95d00;
+  --accent-hover:#b84d00;
+  --stage:#07090f;
+  --sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,'SFMono-Regular','JetBrains Mono',Menlo,Consolas,monospace;
+  --text-h2:clamp(1.65rem,2.6vw,2.15rem);
+  --text-body:1rem;
+  --text-sm:0.875rem;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:var(--text-body);
+  line-height:1.55;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer}
+
+.container{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* Single-line top header */
+header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(246,244,238,.92);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--rule);
+}
+.nav{
+  height:60px;display:flex;align-items:center;justify-content:space-between;gap:20px;
+}
+.brand{
+  font-weight:800;font-size:1.15rem;letter-spacing:-.03em;
+  display:flex;align-items:center;gap:10px;
+}
+.brand-mark{
+  width:18px;height:18px;border-radius:4px;background:var(--ink);
+  display:inline-block;position:relative;
+}
+.brand-mark::after{
+  content:'';position:absolute;inset:5px;border-radius:50%;background:#c4ff3d;
+}
+.nav-links{display:flex;align-items:center;gap:24px;font-size:var(--text-sm);color:var(--muted)}
+.nav-links a{transition:color 160ms ease}
+.nav-links a:hover{color:var(--ink)}
+
+/* Centered hero + compound install bar */
+.hero{padding:64px 0 44px;text-align:center}
+.hero h1{
+  font-size:clamp(2.5rem,5.8vw,4.35rem);
+  font-weight:850;
+  line-height:0.98;
+  letter-spacing:-0.04em;
+  max-width:16ch;
+  margin:0 auto 20px;
+}
+.hero p{
+  color:var(--muted);
+  font-size:var(--text-body);
+  max-width:56ch;
+  margin:0 auto 28px;
+}
+
+/* Segmented mode switch + fused command input (Braintrust + GitHub pattern) */
+.install-wrap{max-width:840px;margin:0 auto}
+.mode-tabs{
+  display:inline-flex;background:var(--surface-tint);
+  padding:4px;border-radius:10px;margin-bottom:12px;
+  border:1px solid var(--rule);
+}
+.mode-tabs button{
+  border:0;background:transparent;color:var(--muted);
+  font-size:var(--text-sm);font-weight:600;
+  padding:6px 14px;border-radius:7px;
+  transition:background-color 160ms ease,color 160ms ease;
+}
+.mode-tabs button[aria-selected="true"]{
+  background:var(--surface);color:var(--ink);
+  box-shadow:0 1px 3px rgba(14,17,24,.08);
+}
+.cmd-bar{
+  display:flex;align-items:stretch;
+  background:var(--surface);
+  border:1px solid rgba(14,17,24,.18);
+  border-radius:12px;
+  overflow:hidden;
+  box-shadow:0 8px 28px rgba(14,17,24,.06);
+}
+.cmd-code{
+  flex:1;min-width:0;
+  padding:14px 16px;
+  font-family:var(--mono);font-size:var(--text-sm);
+  color:var(--ink);text-align:left;
+  white-space:nowrap;overflow-x:auto;
+  display:flex;align-items:center;gap:8px;
+}
+.cmd-code .tok-cmd{color:#0c6e43;font-weight:600}
+.cmd-code .tok-flag{color:#7c3aed}
+.cmd-copy{
+  border:0;background:var(--ink);color:#ffffff;
+  font-size:var(--text-sm);font-weight:700;
+  padding:0 22px;white-space:nowrap;
+  transition:background-color 160ms ease;
+}
+.cmd-copy:hover{background:var(--accent)}
+.cmd-note{
+  margin-top:10px;font-size:var(--text-sm);color:var(--muted);
+}
+
+/* Live interactive stage (Figma example-selector pattern) */
+.stage-section{padding:12px 0 72px}
+.stage-shell{
+  background:var(--stage);
+  color:#f2f6ff;
+  border-radius:20px;
+  padding:28px;
+  display:grid;
+  grid-template-columns:minmax(0,330px) minmax(0,1fr);
+  gap:32px;
+  align-items:center;
+  box-shadow:0 24px 70px rgba(14,17,24,.16);
+}
+.phone-frame{
+  width:100%;max-width:330px;margin:0 auto;
+  aspect-ratio:9/16;border-radius:14px;overflow:hidden;
+  position:relative;background:#06080f;
+  border:1px solid rgba(255,255,255,.14);
+}
+#demoCanvas{width:100%;height:100%;display:block}
+.stage-side{display:flex;flex-direction:column;gap:20px}
+.stage-side h2{
+  font-size:var(--text-h2);font-weight:800;
+  letter-spacing:-0.03em;line-height:1.12;color:#ffffff;
+}
+.stage-side p{color:#9aa8c7;max-width:52ch}
+.example-list{
+  display:flex;flex-direction:column;
+  border-top:1px solid rgba(255,255,255,.12);
+}
+.example-item{
+  width:100%;text-align:left;background:transparent;border:0;
+  border-bottom:1px solid rgba(255,255,255,.12);
+  padding:14px 12px;color:#d6e0f5;
+  display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  transition:background-color 160ms ease,color 160ms ease;
+}
+.example-item:hover{background:rgba(255,255,255,.05);color:#ffffff}
+.example-item[aria-current="true"]{
+  background:rgba(196,255,61,.1);color:#c4ff3d;
+}
+.example-title{font-weight:700;font-size:var(--text-body)}
+.example-meta{font-family:var(--mono);font-size:var(--text-sm);color:#8d9bbd;white-space:nowrap}
+.example-item[aria-current="true"] .example-meta{color:#c4ff3d}
+
+/* Architectural sections below the fold */
+.section{padding:64px 0;border-top:1px solid var(--rule)}
+.section-head{
+  display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);
+  gap:32px;margin-bottom:36px;align-items:start;
+}
+.section h2{
+  font-size:var(--text-h2);font-weight:800;
+  letter-spacing:-0.03em;line-height:1.12;
+}
+.section-head p{color:var(--muted);max-width:56ch}
+
+.source-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0 40px;
+}
+.source-row{
+  padding:20px 0;
+  border-top:1px solid var(--rule);
+}
+.source-row h3{
+  font-size:var(--text-body);font-weight:700;margin-bottom:4px;
+}
+.source-row p{
+  font-size:var(--text-sm);color:var(--muted);max-width:52ch;
+}
+.source-path{
+  display:inline-block;margin-top:6px;
+  font-family:var(--mono);font-size:var(--text-sm);color:var(--ink);
+}
+
+/* Privacy split */
+.privacy-list{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:28px;
+}
+.privacy-item{
+  border-top:2px solid var(--ink);padding-top:16px;
+}
+.privacy-item h3{font-size:var(--text-body);font-weight:700;margin-bottom:6px}
+.privacy-item p{font-size:var(--text-sm);color:var(--muted)}
+
+footer{
+  border-top:1px solid var(--rule);
+  padding:36px 0 48px;
+  font-size:var(--text-sm);color:var(--muted);
+}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
+.foot a{text-decoration:underline;text-underline-offset:3px}
+
+@media (max-width:860px){
+  .stage-shell{grid-template-columns:1fr;padding:20px}
+  .section-head{grid-template-columns:1fr;gap:12px}
+  .source-grid{grid-template-columns:1fr}
+  .privacy-list{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  .hero{padding:44px 0 32px}
+  .cmd-bar{flex-direction:column}
+  .cmd-copy{padding:13px 16px}
+  .nav-links{gap:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>yearondisk</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#sources">Sources</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/kylnor/ai-omni-wrapped" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="container hero">
+    <h1>Your year with AI, straight off your disk.</h1>
+    <p>Mine local Claude, Codex, Gemini, Git, iMessage, and browser logs into an offline 9:16 video deck and receipt. Zero uploads.</p>
+
+    <div class="install-wrap">
+      <div class="mode-tabs" role="tablist" aria-label="Install mode">
+        <button id="tabCli" role="tab" aria-selected="true">Terminal CLI</button>
+        <button id="tabSkill" role="tab" aria-selected="false">Agent Skill (MCP-ready)</button>
+      </div>
+      <div class="cmd-bar">
+        <div class="cmd-code" id="cmdDisplay"><span class="tok-cmd">git clone</span> https://github.com/kylnor/ai-omni-wrapped &amp;&amp; <span class="tok-cmd">./ai-omni-wrapped/bin/yearondisk</span></div>
+        <button class="cmd-copy" id="copyBtn">Copy command</button>
+      </div>
+      <div class="cmd-note" id="cmdNote">Python 3.9+ stdlib only. Zero pip installs, zero API keys, runs in ~15 seconds.</div>
+    </div>
+  </section>
+
+  <section class="container stage-section" aria-label="Interactive deck preview">
+    <div class="stage-shell">
+      <div class="phone-frame">
+        <canvas id="demoCanvas" width="1080" height="1920"></canvas>
+      </div>
+      <div class="stage-side">
+        <h2>Click through a real sample deck</h2>
+        <p>Every slide renders on a 1080x1920 local canvas so you can edit any line, toggle the offline synth beat, and export crisp PNGs or a full MP4/WebM video.</p>
+        <div class="example-list" id="exampleList">
+          <button class="example-item" data-slide="0" aria-current="true">
+            <span class="example-title">The API bill you didn't pay</span>
+            <span class="example-meta">$159,525 · 33.2x</span>
+          </button>
+          <button class="example-item" data-slide="1" aria-current="false">
+            <span class="example-title">Humans vs. AI (iMessage)</span>
+            <span class="example-meta">981K vs 184K words</span>
+          </button>
+          <button class="example-item" data-slide="2" aria-current="false">
+            <span class="example-title">24-hour circadian clock</span>
+            <span class="example-meta">Peak: 6:00 AM</span>
+          </button>
+          <button class="example-item" data-slide="3" aria-current="false">
+            <span class="example-title">GitHub 52-week matrix</span>
+            <span class="example-meta">25,138 contribs</span>
+          </button>
+          <button class="example-item" data-slide="4" aria-current="false">
+            <span class="example-title">The thermal receipt</span>
+            <span class="example-meta">PNG + MP4 export</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sources" class="container section">
+    <div class="section-head">
+      <h2>Reads what already lives on your machine</h2>
+      <p>No waiting three days for an export email. Year on Disk inspects the SQLite and JSONL logs your tools already write locally, then merges optional web exports or MCPs if you want them.</p>
+    </div>
+    <div class="source-grid">
+      <div class="source-row">
+        <h3>Coding agents &amp; orchestrators</h3>
+        <p>Streams Claude Code JSONLs (with message ID dedup so stale stats-cache gaps vanish), Codex CLI and Desktop, Gemini CLI, Cursor composers, and T3 Code subagents.</p>
+        <span class="source-path">~/.claude · ~/.codex · ~/.gemini · ~/.t3</span>
+      </div>
+      <div class="source-row">
+        <h3>Honest API list-price arbitrage</h3>
+        <p>Separates prompt-cache reads, cache writes, input, and output tokens per model so you see what your flat subscription actually saved at real API rates.</p>
+        <span class="source-path">Opus · Sonnet · Haiku · Codex</span>
+      </div>
+      <div class="source-row">
+        <h3>iMessage "Humans vs. AI" (macOS)</h3>
+        <p>Decodes both text and modern attributedBody blobs to compare words and "please" counts sent to AI versus humans, plus top Tapback and triple-text bursts.</p>
+        <span class="source-path">~/Library/Messages/chat.db (counts only)</span>
+      </div>
+      <div class="source-row">
+        <h3>Shell leverage &amp; browser confessional</h3>
+        <p>Pairs your manual shell history against autonomous agent shell commands, and reads browser hostnames only for localhost refreshes and Web AI versus Terminal AI.</p>
+        <span class="source-path">.zsh_history · Chrome · Arc · Safari</span>
+      </div>
+      <div class="source-row">
+        <h3>Git diff volume &amp; GitHub heatmap</h3>
+        <p>Skips worktree duplicates, deduplicates by commit SHA, filters to your author identity, and pulls your live 52-week GitHub contribution matrix and merged PRs.</p>
+        <span class="source-path">git --numstat · gh api graphql</span>
+      </div>
+      <div class="source-row">
+        <h3>Connected MCPs &amp; web exports</h3>
+        <p>Run as a Skill inside Claude Code, Codex, Gemini, or T3 Code to pull aggregate counts from Slashy (email/calendar), Sunsama, or local vaults, or drop Claude, ChatGPT, and Gemini Takeout zips.</p>
+        <span class="source-path">SKILL.md · Slashy MCP · Gemini Takeout</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" class="container section">
+    <div class="section-head">
+      <h2>Built for skeptics, not trackers</h2>
+      <p>Your terminal history, texts, and private repos should never leave your laptop just to generate a year-in-review card.</p>
+    </div>
+    <div class="privacy-list">
+      <div class="privacy-item">
+        <h3>Zero network calls</h3>
+        <p>The Python miner and generated HTML file make zero outbound requests (except optional local gh GraphQL if you keep GitHub enabled).</p>
+      </div>
+      <div class="privacy-item">
+        <h3>Aggregates only</h3>
+        <p>Contact names, phone numbers, message bodies, shell arguments, and browser URL paths are discarded in memory and never written to disk.</p>
+      </div>
+      <div class="privacy-item">
+        <h3>Review before you share</h3>
+        <p>Every generated deck includes an offline Edit sheet to tweak or blank out any stat or line before exporting a PNG or recording a video.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container foot">
+    <span>yearondisk.com · MIT open source · 100% local</span>
+    <span>Named with <a href="https://brandrune.com" target="_blank" rel="noopener noreferrer">Brandrune</a></span>
+  </div>
+</footer>
+
+<script>
+const COMMANDS = {
+  cli: {
+    raw: 'git clone https://github.com/kylnor/ai-omni-wrapped && ./ai-omni-wrapped/bin/yearondisk',
+    html: '<span class="tok-cmd">git clone</span> https://github.com/kylnor/ai-omni-wrapped &amp;&amp; <span class="tok-cmd">./ai-omni-wrapped/bin/yearondisk</span>',
+    note: 'Python 3.9+ stdlib only. Zero pip installs, zero API keys, runs in ~15 seconds.'
+  },
+  skill: {
+    raw: 'git clone https://github.com/kylnor/ai-omni-wrapped ~/.claude/skills/yearondisk',
+    html: '<span class="tok-cmd">git clone</span> https://github.com/kylnor/ai-omni-wrapped <span class="tok-flag">~/.claude/skills/yearondisk</span>',
+    note: 'Then ask your agent: "Run Year on Disk for 2026 and include my connected MCPs."'
+  }
+};
+let activeMode = 'cli';
+const cmdDisplay = document.getElementById('cmdDisplay');
+const cmdNote = document.getElementById('cmdNote');
+const copyBtn = document.getElementById('copyBtn');
+
+function setMode(m) {
+  activeMode = m;
+  document.getElementById('tabCli').setAttribute('aria-selected', String(m === 'cli'));
+  document.getElementById('tabSkill').setAttribute('aria-selected', String(m === 'skill'));
+  cmdDisplay.innerHTML = COMMANDS[m].html;
+  cmdNote.textContent = COMMANDS[m].note;
+}
+document.getElementById('tabCli').onclick = () => setMode('cli');
+document.getElementById('tabSkill').onclick = () => setMode('skill');
+copyBtn.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(COMMANDS[activeMode].raw);
+    copyBtn.textContent = 'Copied';
+  } catch {
+    copyBtn.textContent = 'Select & copy';
+  }
+  setTimeout(() => { copyBtn.textContent = 'Copy command'; }, 2000);
+};
+
+/* Interactive 1080x1920 sample canvas preview */
+const cv = document.getElementById('demoCanvas');
+const X = cv.getContext('2d');
+const SANS = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+const MONO = "ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, monospace";
+const C = { txt:'#f4f7ff', dim:'#95a4c6', amber:'#ff9f1c', lime:'#c4ff3d', cyan:'#22e1ff', rose:'#ff3d81', paper:'#f4f0e6', ink:'#141310' };
+const PAD = 72, W = 1080 - PAD * 2;
+const font = (s, w = 700, f = SANS) => { X.font = `${w} ${s}px ${f}`; };
+const T = (s, x, y, col = C.txt, a = 'left') => { X.textAlign = a; X.fillStyle = col; X.fillText(String(s), x, y); };
+function rr(x, y, w, h, r) {
+  X.beginPath(); X.moveTo(x+r,y); X.arcTo(x+w,y,x+w,y+h,r); X.arcTo(x+w,y+h,x,y+h,r); X.arcTo(x,y+h,x,y,r); X.arcTo(x,y,x+w,y,r); X.closePath();
+}
+function card(x, y, w, h, border = 'rgba(255,255,255,0.16)') {
+  X.fillStyle = 'rgba(10,14,26,0.84)'; rr(x, y, w, h, 24); X.fill();
+  X.strokeStyle = border; X.lineWidth = 2; X.stroke();
+}
+function tile(x, y, w, h, lbl, val, col, sub = '') {
+  card(x, y, w, h);
+  font(24, 600, MONO); T(lbl, x + 28, y + 48, C.dim);
+  font(60, 800, SANS); T(val, x + 28, y + 124, col);
+  if (sub) { font(22, 500, SANS); T(sub, x + 28, y + h - 24, C.dim); }
+}
+function bg(hueA, hueB) {
+  const g = X.createLinearGradient(0, 0, 1080, 1920);
+  g.addColorStop(0, '#070910'); g.addColorStop(0.5, hueA); g.addColorStop(1, hueB);
+  X.fillStyle = g; X.fillRect(0, 0, 1080, 1920);
+}
+function chrome(lbl, idx) {
+  font(26, 600, MONO); T(lbl, PAD, 118, C.dim); T(`${idx + 1} / 5`, 1080 - PAD, 118, C.dim, 'right');
+  X.strokeStyle = 'rgba(255,255,255,0.14)'; X.lineWidth = 2;
+  X.beginPath(); X.moveTo(PAD, 142); X.lineTo(1080 - PAD, 142); X.stroke();
+}
+
+const SLIDES = [
+  () => {
+    bg('#18112d', '#24120c'); chrome('SUBSCRIPTION ARBITRAGE', 0);
+    font(28, 700, MONO); T("THE BILL YOU DIDN'T PAY (EST. LIST API)", PAD, 255, C.amber);
+    font(184, 900, SANS); T('$159,525', PAD - 8, 455, C.lime);
+    font(30, 600, SANS); T('Honest cache-adjusted API value (94% cache hits).', PAD, 520, C.txt);
+    const tw = (W - 24) / 2;
+    tile(PAD, 595, tw, 225, 'CLAUDE API VALUE', '$146,090', C.amber, 'Opus/Sonnet/Haiku rates');
+    tile(PAD + tw + 24, 595, tw, 225, 'CODEX API VALUE', '$13,435', C.cyan, 'Conservative blend');
+    card(PAD, 860, W, 340, 'rgba(196,255,61,0.4)');
+    font(26, 700, MONO); T('FLAT-PLAN ARBITRAGE MULTIPLIER', PAD + 34, 920, C.lime);
+    font(140, 900, SANS); T('33.2x', PAD + 30, 1070, C.txt);
+    font(28, 500, SANS); T('Estimated vs. $4,800/yr in flat subscriptions.', PAD + 34, 1140, C.dim);
+  },
+  () => {
+    bg('#210e24', '#0b1929'); chrome('HUMANS VS. AI', 1);
+    font(28, 700, MONO); T('IMESSAGE CHAT.DB VS. AI LOGS (ZERO NAMES)', PAD, 255, C.rose);
+    font(92, 900, SANS); T('HUMANS', PAD, 365, C.txt); T('VS. MACHINES.', PAD, 465, C.lime);
+    const tw = (W - 24) / 2;
+    tile(PAD, 535, tw, 235, 'WORDS TO AI', '984K', C.lime, '18,213 direct prompts');
+    tile(PAD + tw + 24, 535, tw, 235, 'WORDS TO HUMANS', '184K', C.cyan, '11,420 iMessages sent');
+    tile(PAD, 795, tw, 235, '"PLEASE" TO AI', '2,334', C.amber, 'Politeness to silicon');
+    tile(PAD + tw + 24, 795, tw, 235, '"PLEASE" TO HUMANS', '412', C.rose, 'Politeness to carbon');
+    card(PAD, 1065, W, 310, 'rgba(34,225,255,0.34)');
+    font(24, 700, MONO); T('TEXT HABITS (AGGREGATE ONLY)', PAD + 32, 1118, C.cyan);
+    font(34, 700, SANS);
+    T('Top Tapback: Laughed (Haha)', PAD + 32, 1188, C.txt);
+    T('Triple-text bursts: 218x', PAD + 32, 1250, C.amber);
+    T('Shell leverage: 211.2x agent / human', PAD + 32, 1312, C.lime);
+  },
+  () => {
+    bg('#23160c', '#0d1428'); chrome('CIRCADIAN HEATMAP', 2);
+    font(28, 700, MONO); T('LOCAL 24-HOUR PROMPT CLOCK', PAD, 255, C.amber);
+    font(90, 900, SANS); T('PEAK HOUR:', PAD, 365, C.txt);
+    font(142, 900, SANS); T('6:00 AM', PAD - 6, 515, C.amber);
+    font(32, 600, SANS); T('33% before 8 AM · 34% on weekends.', PAD, 580, C.dim);
+    card(PAD, 640, W, 560, 'rgba(255,159,28,0.36)');
+    font(24, 700, MONO); T('PROMPTS BY HOUR OF DAY', PAD + 32, 692, C.txt);
+    const hrs = [133,111,110,194,715,1572,2077,1560,925,1015,1011,834,754,674,815,729,679,592,448,618,715,860,676,272];
+    const maxH = 2077, bw = (W - 68) / 24;
+    hrs.forEach((v, h) => {
+      const bh = Math.max(8, (v / maxH) * 350);
+      X.fillStyle = h === 6 ? C.lime : (h >= 4 && h <= 7 ? C.amber : 'rgba(34,225,255,0.58)');
+      rr(PAD + 34 + h * bw + 4, 1120 - bh, bw - 8, bh, 6); X.fill();
+      if (h % 3 === 0) { font(21, 600, MONO); T(h === 0 ? '12a' : h < 12 ? `${h}a` : h === 12 ? '12p' : `${h-12}p`, PAD + 34 + h * bw + bw / 2, 1160, C.dim, 'center'); }
+    });
+    const tw = (W - 24) / 2;
+    tile(PAD, 1235, tw, 230, 'BUSIEST DAY', 'SUNDAY', C.lime, '3,162 prompts');
+    tile(PAD + tw + 24, 1235, tw, 230, 'FROM PHONE', '2,424', C.cyan, 'Mobile T3 prompts');
+  },
+  () => {
+    bg('#0a1f1b', '#0d1024'); chrome('GITHUB 2026', 3);
+    font(28, 700, MONO); T('LIVE GITHUB CONTRIBUTION MATRIX', PAD, 255, C.lime);
+    font(174, 900, SANS); T('25,138', PAD - 8, 435, C.txt);
+    font(36, 700, SANS); T('contributions across 336 active days.', PAD, 498, C.lime);
+    card(PAD, 560, W, 380, 'rgba(196,255,61,0.34)');
+    font(24, 700, MONO); T('52-WEEK DAILY MATRIX', PAD + 32, 610, C.txt); T('PEAK: 1,196 / DAY', 1080 - PAD - 32, 610, C.amber, 'right');
+    let seed = 42; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const step = (W - 64) / 52, cell = step - 3.5;
+    for (let w = 0; w < 52; w++) for (let d = 0; d < 7; d++) {
+      const r = rnd() + (w > 34 ? 0.25 : 0);
+      X.fillStyle = r > 1.05 ? C.amber : r > 0.72 ? C.lime : r > 0.42 ? '#4fd96c' : r > 0.16 ? '#1c6b42' : 'rgba(255,255,255,0.08)';
+      rr(PAD + 32 + w * step, 650 + d * (cell + 6), cell, cell, 3); X.fill();
+    }
+    const tw = (W - 24) / 2;
+    tile(PAD, 975, tw, 225, 'PRS MERGED', '1,938', C.cyan, '93% merge rate');
+    tile(PAD + tw + 24, 975, tw, 225, 'STREAK', '190 DAYS', C.lime, 'Unbroken shipping');
+    tile(PAD, 1225, tw, 225, 'LOCAL GIT LOC', '+12.3M', C.amber, '-4.4M deleted');
+    tile(PAD + tw + 24, 1225, tw, 225, 'OWNED REPOS', '296', C.txt, 'Across GitHub');
+  },
+  () => {
+    bg('#0d1329', '#160d21');
+    const x = 122, w = 836, y0 = 260, H = 1200, pad = 52;
+    X.fillStyle = 'rgba(0,0,0,0.45)'; X.fillRect(x + 16, y0 + 24, w, H);
+    X.fillStyle = C.paper; X.fillRect(x, y0, w, H);
+    const tw = w / Math.round(w / 28);
+    for (let i = 0; i < w - 1; i += tw) {
+      X.beginPath(); X.moveTo(x+i,y0); X.lineTo(x+i+tw/2,y0-15); X.lineTo(x+i+tw,y0); X.fill();
+      X.beginPath(); X.moveTo(x+i,y0+H); X.lineTo(x+i+tw/2,y0+H+15); X.lineTo(x+i+tw,y0+H); X.fill();
+    }
+    let y = y0 + 88;
+    const dash = () => { X.strokeStyle = C.ink; X.lineWidth = 2.5; X.setLineDash([8,6]); X.beginPath(); X.moveTo(x+pad,y); X.lineTo(x+w-pad,y); X.stroke(); X.setLineDash([]); y += 48; };
+    font(50, 900, SANS); T('MY YEAR ON DISK 2026', x + w / 2, y, C.ink, 'center'); y += 40;
+    font(22, 600, MONO); T('LOCAL-FIRST TELEMETRY RECEIPT', x + w / 2, y, '#4a453c', 'center'); y += 34; dash();
+    const rows = [
+      ['VERIFIED TOKENS', '92.7B'], ['EST. API VALUE', '$159,525 (33.2X)'],
+      ['DIRECT PROMPTS', '18,213'], ['GITHUB CONTRIBS', '25,138 (190D)'],
+      ['MERGED PRS', '1,938 / 2,093'], ['LOCAL GIT LOC', '+12.3M / -4.4M'],
+      ['SHELL LEVERAGE', '211.2X AGENT'], ['BROWSER VISITS', '69,723 (1,480 AI)'],
+    ];
+    rows.forEach(r => {
+      font(26, 600, MONO); T(r[0], x + pad, y, C.ink);
+      font(26, 800, MONO); T(r[1], x + w - pad, y, C.ink, 'right'); y += 52;
+    });
+    y -= 4; dash();
+    font(22, 700, MONO); T('ARCHETYPE', x + pad, y, '#595349'); y += 46;
+    font(42, 900, SANS); T('THE 6 AM FLEET ADMIRAL', x + pad, y, C.ink); y += 52; dash();
+    let s = 1337; const rn = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    for (let bx = x + pad; bx < x + w - pad - 4;) { const bw = 2 + Math.floor(rn() * 6); X.fillStyle = C.ink; X.fillRect(bx, y - 14, bw, 76); bx += bw + 2 + Math.floor(rn() * 5); }
+    y += 98; font(22, 700, MONO); T('YEARONDISK.COM · 100% LOCAL · ZERO UPLOADS', x + w / 2, y, C.ink, 'center');
+  }
+];
+
+function showSlide(i) {
+  SLIDES[i]();
+  document.querySelectorAll('.example-item').forEach((btn, idx) => {
+    btn.setAttribute('aria-current', String(idx === i));
+  });
+}
+document.querySelectorAll('.example-item').forEach(btn => {
+  btn.onclick = () => showSlide(+btn.dataset.slide);
+});
+showSlide(0);
+</script>
+</body>
+</html>

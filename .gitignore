@@ -1,0 +1,9 @@
+out/
+dist/
+*.wrapped.json
+*.wrapped.html
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*

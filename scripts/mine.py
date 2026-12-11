@@ -333,7 +333,10 @@ def mine_t3(home: pathlib.Path, year: int):
         "present": False, "threads_total": 0, "subagents_total": 0,
         "subagents_by_provider": {}, "turn_items": {}, "stops_hit": 0,
         "agent_messages": 0, "linked_prs": 0, "antigravity_steps": 0,
-        "antigravity_words": 0, "prompts": [],
+        "antigravity_words": 0, "antigravity_tokens_total": 0,
+        "antigravity_tokens_in": 0, "antigravity_tokens_cached": 0,
+        "antigravity_tokens_out": 0, "antigravity_tokens_think": 0,
+        "antigravity_list_api_usd": 0.0, "antigravity_models": {}, "prompts": [],
     }
     db = home / ".t3/userdata/statev2.sqlite"
     if not db.exists():
@@ -350,6 +353,47 @@ def mine_t3(home: pathlib.Path, year: int):
         status_map = dict(con.execute("SELECT status, COUNT(*) FROM orchestration_v2_projection_provider_turns GROUP BY 1").fetchall())
         out["stops_hit"] = status_map.get("interrupted", 0) + status_map.get("cancelled", 0)
         out["linked_prs"] = con.execute("SELECT COUNT(*) FROM projection_thread_pull_requests").fetchone()[0]
+
+        # Mine Antigravity / Gemini turnTokenUsage (inputTokens includes cachedInputTokens)
+        ag_models = collections.Counter()
+        ag_in = ag_cached = ag_out = ag_think = 0
+        try:
+            for pj, pt_pj in con.execute("""
+                SELECT pt.payload_json, pth.payload_json
+                FROM orchestration_v2_projection_provider_turns pt
+                JOIN orchestration_v2_projection_provider_threads pth
+                  ON pth.provider_thread_id = pt.provider_thread_id
+                WHERE pth.provider = 'antigravity'
+            """):
+                if not pj:
+                    continue
+                p = json.loads(pj)
+                u = p.get("turnTokenUsage") or {}
+                ti = int(u.get("inputTokens") or 0)
+                tc = int(u.get("cachedInputTokens") or 0)
+                to = int(u.get("outputTokens") or 0)
+                tth = int(u.get("reasoningTokens") or 0)
+                if ti + to + tth == 0:
+                    continue
+                ag_in += ti
+                ag_cached += min(tc, ti)
+                ag_out += to
+                ag_think += tth
+                m = p.get("model") or (json.loads(pt_pj or "{}").get("model")) or "gemini-antigravity"
+                ag_models[m] += ti + to + tth
+        except Exception:
+            pass
+        ag_uncached = max(0, ag_in - ag_cached)
+        out["antigravity_tokens_in"] = ag_in
+        out["antigravity_tokens_cached"] = ag_cached
+        out["antigravity_tokens_out"] = ag_out
+        out["antigravity_tokens_think"] = ag_think
+        out["antigravity_tokens_total"] = ag_in + ag_out + ag_think
+        # Gemini Pro frontier list rates: $2/M uncached in, $0.20/M cached in, $12/M out+think
+        out["antigravity_list_api_usd"] = round(
+            (ag_uncached / 1e6) * 2.0 + (ag_cached / 1e6) * 0.20 + ((ag_out + ag_think) / 1e6) * 12.0, 2
+        )
+        out["antigravity_models"] = dict(ag_models.most_common(12))
 
         for created_at, pj, prov in con.execute("""
             SELECT m.created_at, m.payload_json, t.default_provider
@@ -961,19 +1005,24 @@ def main():
 
     all_models = collections.Counter(claude["models"])
     all_models.update(codex["models"])
-    top_models = [[m, v] for m, v in all_models.most_common(6) if v > 0]
+    all_models.update(t3.get("antigravity_models") or {})
+    top_models = [[m, v] for m, v in all_models.most_common(8) if v > 0]
 
-    tokens_total = claude["tokens_total"] + codex["tokens_total"]
-    words_back = int(claude["tokens_out"] * 0.75) + t3["antigravity_words"]
+    tokens_gemini = t3.get("antigravity_tokens_total", 0)
+    tokens_total = claude["tokens_total"] + codex["tokens_total"] + tokens_gemini
+    words_back = int((claude["tokens_out"] + t3.get("antigravity_tokens_out", 0)) * 0.75) + t3["antigravity_words"]
     peak_hour = max(range(24), key=lambda h: by_hour[h]) if any(by_hour) else 9
     dawn_pct = round(100 * sum(by_hour[4:8]) / max(1, len(all_prompts))) if all_prompts else 0
     wknd_pct = round(100 * (by_dow["Saturday"] + by_dow["Sunday"]) / max(1, len(all_prompts))) if all_prompts else 0
 
     # Honest API arbitrage math
-    api_total_usd = round(claude["list_api_usd"] + codex["list_api_usd"], 2)
+    api_gemini_usd = t3.get("antigravity_list_api_usd", 0.0)
+    api_total_usd = round(claude["list_api_usd"] + codex["list_api_usd"] + api_gemini_usd, 2)
     annual_sub_usd = round(args.sub_monthly_usd * 12, 2)
     arb_mult = round(api_total_usd / max(1.0, annual_sub_usd), 1)
-    cache_hit_pct = round(100 * claude["tokens_cache_read"] / max(1, claude["tokens_total"])) if claude["tokens_total"] else 0
+    cache_denom = claude["tokens_total"] + tokens_gemini
+    cache_num = claude["tokens_cache_read"] + t3.get("antigravity_tokens_cached", 0)
+    cache_hit_pct = round(100 * cache_num / max(1, cache_denom)) if cache_denom else 0
 
     # Human vs Agent shell leverage
     agent_cmds = t3["turn_items"].get("command_execution", 0) or claude["tool_calls"]
@@ -1005,9 +1054,11 @@ def main():
             "tokens_claude_full": claude["tokens_total"],
             "tokens_claude_post_cache": claude["tokens_post_cache"],
             "tokens_codex": codex["tokens_total"],
+            "tokens_gemini": tokens_gemini,
             "api_list_usd": api_total_usd,
             "api_claude_usd": claude["list_api_usd"],
             "api_codex_usd": codex["list_api_usd"],
+            "api_gemini_usd": api_gemini_usd,
             "annual_sub_usd": annual_sub_usd,
             "arbitrage_multiplier": arb_mult,
             "cache_hit_pct": cache_hit_pct,

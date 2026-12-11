@@ -703,17 +703,35 @@ function buildSlideDefs() {
         u.setFont(22, 500, SANS); u.txt('Honest per-model list rates (cache reads priced at 10% of base input).', u.PAD + 34, cy + (isInsta ? 298 : 326), PAL.dim);
 
         const ty = cy + (isInsta ? 355 : 420);
-        const tw = (u.CW - 24) / 2;
+        const hasGem = (T.tokens_gemini || 0) > 0;
         const th = isInsta ? 235 : 280;
-        u.card(u.PAD, ty, tw, th, 'rgba(255,159,28,0.28)');
-        u.setFont(22, 700, MONO); u.txt('CLAUDE COMPUTE', u.PAD + 28, ty + 52, PAL.amber);
-        u.setFont(isInsta ? 62 : 70, 900, SANS); u.txt(shortNum((T.tokens_claude_full || 0) * e), u.PAD + 28, ty + 132, PAL.txt);
-        u.setFont(25, 600, MONO); u.txt(usd((T.api_claude_usd || 0) * e) + ' list API', u.PAD + 28, ty + 186, PAL.dim);
+        if (hasGem) {
+          const gap = 18;
+          const tw = (u.CW - gap * 2) / 3;
+          const stacks = [
+            ['CLAUDE', shortNum((T.tokens_claude_full || 0) * e), usd((T.api_claude_usd || 0) * e) + ' API', PAL.amber, 'rgba(255,159,28,0.32)'],
+            ['CODEX', shortNum((T.tokens_codex || 0) * e), usd((T.api_codex_usd || 0) * e) + ' API', PAL.cyan, 'rgba(34,225,255,0.32)'],
+            ['GEMINI / NOVA', shortNum((T.tokens_gemini || 0) * e), usd((T.api_gemini_usd || 0) * e) + ' API', PAL.lime, 'rgba(196,255,61,0.32)'],
+          ];
+          stacks.forEach((st, idx) => {
+            const sx = u.PAD + idx * (tw + gap);
+            u.card(sx, ty, tw, th, st[4]);
+            u.setFont(20, 700, MONO); u.txt(st[0], sx + 22, ty + 48, st[3]);
+            u.setFont(isInsta ? 54 : 60, 900, SANS); u.txt(st[1], sx + 22, ty + 128, PAL.txt);
+            u.setFont(21, 600, MONO); u.txt(st[2], sx + 22, ty + 182, PAL.dim);
+          });
+        } else {
+          const tw = (u.CW - 24) / 2;
+          u.card(u.PAD, ty, tw, th, 'rgba(255,159,28,0.28)');
+          u.setFont(22, 700, MONO); u.txt('CLAUDE COMPUTE', u.PAD + 28, ty + 52, PAL.amber);
+          u.setFont(isInsta ? 62 : 70, 900, SANS); u.txt(shortNum((T.tokens_claude_full || 0) * e), u.PAD + 28, ty + 132, PAL.txt);
+          u.setFont(25, 600, MONO); u.txt(usd((T.api_claude_usd || 0) * e) + ' list API', u.PAD + 28, ty + 186, PAL.dim);
 
-        u.card(u.PAD + tw + 24, ty, tw, th, 'rgba(34,225,255,0.28)');
-        u.setFont(22, 700, MONO); u.txt('CODEX COMPUTE', u.PAD + tw + 52, ty + 52, PAL.cyan);
-        u.setFont(isInsta ? 62 : 70, 900, SANS); u.txt(shortNum((T.tokens_codex || 0) * e), u.PAD + tw + 52, ty + 132, PAL.txt);
-        u.setFont(25, 600, MONO); u.txt(usd((T.api_codex_usd || 0) * e) + ' list API', u.PAD + tw + 52, ty + 186, PAL.dim);
+          u.card(u.PAD + tw + 24, ty, tw, th, 'rgba(34,225,255,0.28)');
+          u.setFont(22, 700, MONO); u.txt('CODEX COMPUTE', u.PAD + tw + 52, ty + 52, PAL.cyan);
+          u.setFont(isInsta ? 62 : 70, 900, SANS); u.txt(shortNum((T.tokens_codex || 0) * e), u.PAD + tw + 52, ty + 132, PAL.txt);
+          u.setFont(25, 600, MONO); u.txt(usd((T.api_codex_usd || 0) * e) + ' list API', u.PAD + tw + 52, ty + 186, PAL.dim);
+        }
       }
     });
   }
@@ -914,50 +932,64 @@ function buildSlideDefs() {
     }
   });
 
-  // 7. Browser Confessional (or iMessage if present)
-  if (imsg.present || browser.present) {
-    defs.push({
-      id: '07-browser', label: imsg.present ? '07 Humans vs AI' : '07 Browser', dur: 3.8,
-      draw(ctx, W, H, p, t, isInsta) {
-        const u = makeCtxTools(ctx, W, H);
-        u.bgGrad('#0c1b29', '#07090f', t);
-        u.chrome(imsg.present ? 'HUMANS VS. AI' : 'BROWSER CONFESSIONAL', 6, defs.length, isInsta);
-        const e = ease(p * 1.45);
-        const y0 = isInsta ? 205 : 275;
-        if (imsg.present) {
-          u.setFont(26, 700, MONO); u.txt('LOCAL IMESSAGE VS. AI PROMPTS', u.PAD, y0, PAL.rose);
-          u.setFont(isInsta ? 132 : 148, 900, SANS); u.txt(fmt((imsg.sent_count || 0) * e), u.PAD - 6, y0 + 148, PAL.txt);
-          u.setFont(34, 700, SANS); u.txt(`texts sent to humans vs ${fmt(T.prompts_human || 0)} prompts to AI.`, u.PAD, y0 + 216, PAL.rose);
-        } else {
-          const webAi = browser.web_ai_visits || 0;
-          const localPrompts = T.prompts_human || 0;
-          const ratio = webAi > 0 ? (localPrompts / webAi).toFixed(1) : '0';
-          u.setFont(26, 700, MONO); u.txt('LOCAL BROWSER TELEMETRY', u.PAD, y0, PAL.cyan);
-          u.setFont(isInsta ? 140 : 158, 900, SANS); u.txt(fmt((browser.total_visits || 0) * e), u.PAD - 6, y0 + 150, PAL.txt);
-          u.setFont(34, 700, SANS); u.txt(`page visits scanned across ${browser.browsers_read || 1} local browser DBs.`, u.PAD, y0 + 214, PAL.cyan);
+  // 7. Humans vs. AI Communication (+ Browser / iMessage)
+  defs.push({
+    id: '07-humans-vs-ai', label: '07 Humans vs AI', dur: 4.0,
+    draw(ctx, W, H, p, t, isInsta) {
+      const u = makeCtxTools(ctx, W, H);
+      u.bgGrad('#141029', '#07090f', t);
+      u.chrome('HUMANS VS. AI', 6, defs.length, isInsta);
+      const e = ease(p * 1.45);
+      const y0 = isInsta ? 200 : 270;
+      const humanPrompts = T.prompts_human || 0;
+      const a2a = T.prompts_agent_to_agent || 0;
+      const wordsYou = T.words_you || 0;
+      const wordsBack = T.words_back_est || 0;
+      const amp = wordsYou > 0 ? Math.round(wordsBack / wordsYou) : 0;
 
-          const cy = isInsta ? 485 : 610;
-          u.card(u.PAD, cy, u.CW, isInsta ? 320 : 370, 'rgba(34,225,255,0.34)');
-          u.setFont(23, 700, MONO); u.txt('LOCAL CLI / AGENT VS. WEB CHAT', u.PAD + 32, cy + 52, PAL.dim);
-          u.setFont(isInsta ? 92 : 108, 900, SANS); u.txt(`${ratio}x LOCAL`, u.PAD + 32, cy + 152, PAL.lime);
-          u.setFont(28, 600, SANS);
-          u.wrap(`${fmt(localPrompts)} local prompts vs ${fmt(webAi)} web AI tab visits. You left the browser chatbox behind.`, u.PAD + 32, cy + 212, u.CW - 64, 38, PAL.txt);
+      if (imsg.present) {
+        const sent = imsg.sent_count || 0;
+        const ratio = sent > 0 ? (humanPrompts / sent).toFixed(1) : '0';
+        u.setFont(26, 700, MONO); u.txt('LOCAL IMESSAGE VS. AI PROMPTS', u.PAD, y0, PAL.rose);
+        u.setFont(isInsta ? 132 : 148, 900, SANS); u.txt(`${ratio}x AI`, u.PAD - 6, y0 + 148, PAL.txt);
+        u.setFont(34, 700, SANS); u.txt(`${fmt(humanPrompts)} prompts to AI vs ${fmt(sent)} texts to humans.`, u.PAD, y0 + 216, PAL.rose);
 
-          const ty = cy + (isInsta ? 355 : 420);
-          const tw = (u.CW - 24) / 2;
-          u.card(u.PAD, ty, tw, 215, 'rgba(255,159,28,0.28)');
-          u.setFont(21, 700, MONO); u.txt('LOCALHOST HITS', u.PAD + 28, ty + 48, PAL.dim);
-          u.setFont(62, 900, SANS); u.txt(fmt((browser.localhost_visits || 0) * e), u.PAD + 28, ty + 124, PAL.amber);
-          u.setFont(22, 600, MONO); u.txt('Dev server refreshes', u.PAD + 28, ty + 168, PAL.dim);
+        const cy = isInsta ? 485 : 610;
+        u.card(u.PAD, cy, u.CW, isInsta ? 310 : 355, 'rgba(255,61,129,0.34)');
+        u.setFont(22, 700, MONO); u.txt('AGENT-TO-AGENT CHATTER', u.PAD + 32, cy + 52, PAL.dim);
+        u.setFont(isInsta ? 88 : 102, 900, SANS); u.txt(fmt(a2a * e), u.PAD + 32, cy + 148, PAL.lime);
+        u.setFont(27, 600, SANS);
+        u.wrap(`Your agents exchanged ${fmt(a2a)} internal messages while sending ${shortNum(wordsBack)} words back to you (${amp}x amplification).`, u.PAD + 32, cy + 206, u.CW - 64, 38, PAL.txt);
+      } else {
+        const a2aRatio = humanPrompts > 0 ? (a2a / humanPrompts).toFixed(2) : '0';
+        u.setFont(26, 700, MONO); u.txt('HUMAN-TO-AI VS. AGENT-TO-AGENT', u.PAD, y0, PAL.rose);
+        u.setFont(isInsta ? 140 : 158, 900, SANS); u.txt(fmt(a2a * e), u.PAD - 6, y0 + 150, PAL.txt);
+        u.setFont(33, 700, SANS);
+        u.wrap(`agent-to-agent messages vs ${fmt(humanPrompts)} human prompts (${a2aRatio}x). Your fleet talked to itself more than you did.`, u.PAD, y0 + 214, u.CW, 44, PAL.rose);
 
-          u.card(u.PAD + tw + 24, ty, tw, 215, 'rgba(255,255,255,0.16)');
-          u.setFont(21, 700, MONO); u.txt('PRIVACY GUARANTEE', u.PAD + tw + 52, ty + 48, PAL.dim);
-          u.setFont(52, 900, SANS); u.txt('ZERO URLS', u.PAD + tw + 52, ty + 124, PAL.txt);
-          u.setFont(22, 600, MONO); u.txt('Counts only on disk', u.PAD + tw + 52, ty + 168, PAL.dim);
-        }
+        const cy = isInsta ? 535 : 665;
+        u.card(u.PAD, cy, u.CW, isInsta ? 290 : 340, 'rgba(196,255,61,0.34)');
+        u.setFont(22, 700, MONO); u.txt('WORD AMPLIFICATION RATIO', u.PAD + 32, cy + 50, PAL.dim);
+        u.setFont(isInsta ? 92 : 108, 900, SANS); u.txt(`${fmt(amp * e)}x BACK`, u.PAD + 32, cy + 148, PAL.lime);
+        u.setFont(27, 600, SANS);
+        u.wrap(`You typed ${shortNum(wordsYou)} words into AI. Your frontier fleet returned ${shortNum(wordsBack)} words of code, reasoning, and prose.`, u.PAD + 32, cy + 206, u.CW - 64, 38, PAL.txt);
+
+        const ty = cy + (isInsta ? 320 : 380);
+        const tw = (u.CW - 24) / 2;
+        const webAi = browser.web_ai_visits || 0;
+        const localRatio = webAi > 0 ? (humanPrompts / webAi).toFixed(1) : '0';
+        u.card(u.PAD, ty, tw, 215, 'rgba(34,225,255,0.30)');
+        u.setFont(21, 700, MONO); u.txt('LOCAL CLI VS. WEB AI', u.PAD + 28, ty + 48, PAL.dim);
+        u.setFont(58, 900, SANS); u.txt(`${localRatio}x`, u.PAD + 28, ty + 124, PAL.cyan);
+        u.setFont(22, 600, MONO); u.txt(`${fmt(webAi)} web visits / ${shortNum(browser.total_visits || 0)} total`, u.PAD + 28, ty + 168, PAL.dim);
+
+        u.card(u.PAD + tw + 24, ty, tw, 215, 'rgba(255,159,28,0.30)');
+        u.setFont(21, 700, MONO); u.txt('DIRECT HUMAN PROMPTS', u.PAD + tw + 52, ty + 48, PAL.dim);
+        u.setFont(58, 900, SANS); u.txt(fmt(humanPrompts * e), u.PAD + tw + 52, ty + 124, PAL.amber);
+        u.setFont(22, 600, MONO); u.txt(`${fmt(T.prompts_mobile || 0)} fired from mobile`, u.PAD + tw + 52, ty + 168, PAL.dim);
       }
-    });
-  }
+    }
+  });
 
   // 8. Fleet, Vault & Voice
   defs.push({
@@ -1257,7 +1289,8 @@ function renderSiteContent() {
   chH.appendChild(chSpan);
   const chBig = document.createElement('div'); chBig.className = 'big-hero-num'; chBig.style.color = PAL.lime; chBig.textContent = usd(T.api_list_usd || 0);
   const chSub = document.createElement('div'); chSub.className = 'big-hero-sub';
-  chSub.textContent = `Claude ${shortNum(T.tokens_claude_full || 0)} (${usd(T.api_claude_usd || 0)}) + Codex ${shortNum(T.tokens_codex || 0)} (${usd(T.api_codex_usd || 0)}), priced honestly with cache reads at 10% of input.`;
+  const gemPart = (T.tokens_gemini || 0) > 0 ? ` · Gemini / Nova ${shortNum(T.tokens_gemini)} (${usd(T.api_gemini_usd || 0)})` : '';
+  chSub.textContent = `Claude ${shortNum(T.tokens_claude_full || 0)} (${usd(T.api_claude_usd || 0)}) · Codex ${shortNum(T.tokens_codex || 0)} (${usd(T.api_codex_usd || 0)})${gemPart}. Priced honestly with cache reads at 10% of input.`;
   const mw = document.createElement('div'); mw.className = 'meter-wrap';
   const mh = document.createElement('div'); mh.className = 'meter-head';
   const ml = document.createElement('span'); ml.textContent = 'Prompt cache efficiency';
@@ -1381,17 +1414,25 @@ function renderSiteContent() {
   c1.append(c1h, c1g);
 
   const c2 = document.createElement('div'); c2.className = 'panel';
-  const c2h = document.createElement('h3'); c2h.textContent = 'Browser & local ratio';
-  const c2s = document.createElement('span'); c2s.textContent = `${browser.browsers_read || 0} BROWSERS`;
+  const imsg = S.imessage || {};
+  const amp = (T.words_you || 0) > 0 ? Math.round((T.words_back_est || 0) / T.words_you) : 0;
+  const c2h = document.createElement('h3'); c2h.textContent = 'Humans vs. AI comms';
+  const c2s = document.createElement('span'); c2s.textContent = imsg.present ? 'IMESSAGE + AI' : `${amp}X AMPLIFICATION`;
   c2h.appendChild(c2s);
   const c2g = document.createElement('div'); c2g.className = 'stat-mini-grid';
   const localVsWeb = (browser.web_ai_visits || 0) > 0 ? ((T.prompts_human || 0) / browser.web_ai_visits).toFixed(1) + 'x' : 'N/A';
-  [
-    [fmt(browser.total_visits || 0), 'Total page visits'],
-    [fmt(browser.web_ai_visits || 0), 'Web AI visits'],
-    [localVsWeb, 'CLI vs Web AI'],
-    [fmt(browser.localhost_visits || 0), 'localhost hits'],
-  ].forEach(it => {
+  const c2Stats = imsg.present ? [
+    [fmt(imsg.sent_count || 0), 'Texts sent to humans'],
+    [fmt(T.prompts_human || 0), 'Prompts sent to AI'],
+    [fmt(T.prompts_agent_to_agent || 0), 'Agent-to-agent msgs'],
+    [localVsWeb, 'Local CLI vs Web AI'],
+  ] : [
+    [fmt(T.prompts_human || 0), 'Human -> AI prompts'],
+    [fmt(T.prompts_agent_to_agent || 0), 'Agent -> Agent msgs'],
+    [`${amp}x`, `${shortNum(T.words_you || 0)} in -> ${shortNum(T.words_back_est || 0)} out`],
+    [localVsWeb, `CLI vs ${fmt(browser.web_ai_visits || 0)} Web AI`],
+  ];
+  c2Stats.forEach(it => {
     const box = document.createElement('div'); box.className = 'stat-mini';
     const b = document.createElement('b'); b.textContent = it[0];
     const sm = document.createElement('small'); sm.textContent = it[1];

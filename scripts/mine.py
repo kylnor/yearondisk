@@ -847,14 +847,17 @@ def mine_github(year: int):
 
 
 def mine_vault(home: pathlib.Path, custom_vault: str):
-    cands = [pathlib.Path(custom_vault).expanduser()] if custom_vault else [home / "00system-vault"]
+    if custom_vault:
+        cands = [pathlib.Path(custom_vault).expanduser()]
+    else:
+        cands = [home / "Obsidian", home / "Documents" / "Obsidian", home / "Notes", home / "vault"]
     for v in cands:
-        if v.exists():
+        if v.exists() and v.is_dir():
             md_cnt = sum(1 for _ in v.rglob("*.md"))
+            if md_cnt == 0:
+                continue
             atlas_cnt = sum(1 for _ in (v / "atlas").rglob("*.md")) if (v / "atlas").exists() else 0
-            rooms = home / "althing/rooms"
-            debates = sum(1 for d in rooms.iterdir() if d.is_dir()) if rooms.exists() else 0
-            return {"present": True, "name": v.name, "total_records": md_cnt, "atlas_records": atlas_cnt, "debates": debates}
+            return {"present": True, "name": v.name, "total_records": md_cnt, "atlas_records": atlas_cnt, "debates": 0}
     return {"present": False, "total_records": 0, "atlas_records": 0, "debates": 0}
 
 

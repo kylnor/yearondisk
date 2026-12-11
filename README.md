@@ -16,7 +16,7 @@ Instead of waiting on chat export emails or handing OAuth tokens to a third-part
 - **Shell History ("Human vs. Agent Leverage"):** parses `.zsh_history`, `.bash_history`, and `fish_history` (base binaries only, arguments stripped) to compute your agent-to-human command ratio plus `sudo`, `kill -9`, and `rm -rf` counts.
 - **Browser Confessional & Screenshots:** safely snapshots Chrome, Arc, Brave, Edge, Dia, and Safari SQLite history for **hostnames only** (`localhost` refreshes, Web AI vs. Terminal AI split, top 5 domains) plus 2026 screenshot counts.
 - **GitHub GraphQL (`gh`) & Local Git:** live 2026 contribution heatmap, PRs authored/merged, unbroken streak, plus SHA-deduplicated local commits and `--numstat` LOC.
-- **Local Markdown vaults:** `~/00system-vault` or any `--vault` folder (Obsidian, etc.).
+- **Local Markdown vaults:** Obsidian, Logseq, `~/Notes`, or any `--vault <path>` folder.
 - **Offline Procedural Synth Beat (Web Audio API):** muted by default with a `Sound: Off / On` toggle, zero MP3 files, mixes straight into `Full video` exports.
 - **Optional web exports (`--merge-export` or in-browser drop):** Claude `.zip`/`.json`, ChatGPT `.zip`/`.json`, and **Google Takeout Gemini `MyActivity.json`**.
 - **Optional MCP enrichments (`--extra-json`):** Slashy Email/Calendar MCP, Slashy Prose copy polish, Sunsama MCP, or custom fleet node lists.

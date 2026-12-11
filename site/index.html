@@ -245,7 +245,7 @@ footer{
     <nav class="nav-links" aria-label="Primary">
       <a href="#sources">Sources</a>
       <a href="#privacy">Privacy</a>
-      <a href="https://github.com/kylnor/ai-omni-wrapped" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/kylnor/yearondisk" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
   </div>
 </header>
@@ -261,7 +261,7 @@ footer{
         <button id="tabSkill" role="tab" aria-selected="false">Agent Skill (MCP-ready)</button>
       </div>
       <div class="cmd-bar">
-        <div class="cmd-code" id="cmdDisplay"><span class="tok-cmd">git clone</span> https://github.com/kylnor/ai-omni-wrapped &amp;&amp; <span class="tok-cmd">./ai-omni-wrapped/bin/yearondisk</span></div>
+        <div class="cmd-code" id="cmdDisplay"><span class="tok-cmd">git clone</span> https://github.com/kylnor/yearondisk &amp;&amp; <span class="tok-cmd">./yearondisk/bin/yearondisk</span></div>
         <button class="cmd-copy" id="copyBtn">Copy command</button>
       </div>
       <div class="cmd-note" id="cmdNote">Python 3.9+ stdlib only. Zero pip installs, zero API keys, runs in ~15 seconds.</div>
@@ -373,13 +373,13 @@ footer{
 <script>
 const COMMANDS = {
   cli: {
-    raw: 'git clone https://github.com/kylnor/ai-omni-wrapped && ./ai-omni-wrapped/bin/yearondisk',
-    html: '<span class="tok-cmd">git clone</span> https://github.com/kylnor/ai-omni-wrapped &amp;&amp; <span class="tok-cmd">./ai-omni-wrapped/bin/yearondisk</span>',
+    raw: 'git clone https://github.com/kylnor/yearondisk && ./yearondisk/bin/yearondisk',
+    html: '<span class="tok-cmd">git clone</span> https://github.com/kylnor/yearondisk &amp;&amp; <span class="tok-cmd">./yearondisk/bin/yearondisk</span>',
     note: 'Python 3.9+ stdlib only. Zero pip installs, zero API keys, runs in ~15 seconds.'
   },
   skill: {
-    raw: 'git clone https://github.com/kylnor/ai-omni-wrapped ~/.claude/skills/yearondisk',
-    html: '<span class="tok-cmd">git clone</span> https://github.com/kylnor/ai-omni-wrapped <span class="tok-flag">~/.claude/skills/yearondisk</span>',
+    raw: 'git clone https://github.com/kylnor/yearondisk ~/.claude/skills/yearondisk',
+    html: '<span class="tok-cmd">git clone</span> https://github.com/kylnor/yearondisk <span class="tok-flag">~/.claude/skills/yearondisk</span>',
     note: 'Then ask your agent: "Run Year on Disk for 2026 and include my connected MCPs."'
   }
 };

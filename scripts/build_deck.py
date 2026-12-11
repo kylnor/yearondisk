@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """
 ai-omni-wrapped: adaptive self-contained offline 1080x1920 HTML/PNG/MP4 deck builder.
-Dynamically builds only the slides backed by real local or MCP-merged telemetry.
+Includes:
+- Live WebGL Orbital Dawn shader + Canvas 2D charts
+- API List-Price Arbitrage ("The Bill You Didn't Pay")
+- iMessage ("Humans vs. AI") + Shell History ("Human vs. Agent Leverage")
+- Browser Confessional (localhost refreshes, Web AI vs Terminal AI, screenshots)
+- Slashy Email/Calendar MCP + Sunsama + Vault + GitHub Heatmap
+- Zero-dependency Web Audio API procedural synth beat (mixes into video export!)
 """
 import argparse
 import json
@@ -29,14 +35,14 @@ html,body{height:100%;background:var(--bg);color:var(--txt);font-family:var(--sa
 .hide{display:none!important}
 button{font:inherit;cursor:pointer;transition:transform .16s cubic-bezier(.22,1,.36,1),background-color .16s ease,color .16s ease,border-color .16s ease}
 button:active{transform:scale(.97)}
-#prog{position:absolute;left:3cqw;right:3cqw;top:2.2cqw;display:flex;gap:.7cqw;z-index:4}
-#prog i{flex:1;height:.6cqw;border-radius:99px;background:rgba(255,255,255,.22);position:relative;overflow:hidden;cursor:pointer}
+#prog{position:absolute;left:2.8cqw;right:2.8cqw;top:2.2cqw;display:flex;gap:.55cqw;z-index:4}
+#prog i{flex:1;height:.58cqw;border-radius:99px;background:rgba(255,255,255,.22);position:relative;overflow:hidden;cursor:pointer}
 #prog i b{position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(0)}
 .tap{position:absolute;top:7cqw;bottom:20cqw;z-index:2}
 #tapL{left:0;width:34%}#tapR{right:0;width:66%}
 #rec{position:absolute;top:5.6cqw;right:4cqw;z-index:5;color:var(--rose);font-family:var(--mono);font-weight:700;font-size:2.9cqw;letter-spacing:.06em;background:rgba(6,8,15,.72);padding:.8cqw 1.8cqw;border-radius:.8cqw;border:1px solid rgba(255,61,129,.5)}
-#tools{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-wrap:wrap;gap:1.3cqw;justify-content:center;padding:2.8cqw 2.4cqw 3.6cqw;background:linear-gradient(transparent,rgba(6,8,15,.94) 45%)}
-#tools button{background:rgba(12,17,32,.86);color:var(--txt);border:1px solid rgba(255,255,255,.24);border-radius:1.2cqw;font-size:2.4cqw;font-weight:600;padding:1.45cqw 2.3cqw;backdrop-filter:blur(8px)}
+#tools{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-wrap:wrap;gap:1.2cqw;justify-content:center;padding:2.6cqw 2.2cqw 3.4cqw;background:linear-gradient(transparent,rgba(6,8,15,.94) 45%)}
+#tools button{background:rgba(12,17,32,.86);color:var(--txt);border:1px solid rgba(255,255,255,.24);border-radius:1.2cqw;font-size:2.3cqw;font-weight:600;padding:1.4cqw 2.1cqw;backdrop-filter:blur(8px)}
 #tools button:hover{border-color:var(--amber);color:var(--amber)}
 #tools button.primary{background:var(--amber);color:#08090e;border-color:var(--amber);font-weight:700}
 #tools button.on{background:var(--lime);color:#08090e;border-color:var(--lime)}
@@ -67,11 +73,12 @@ input[type=file]{width:100%;margin-top:1.6cqw;font-size:2.55cqw;color:var(--dim)
     <div id="rec" class="hide">REC</div>
     <div id="tools">
       <button id="bImg" class="primary">Save PNG</button>
-      <button id="bVid">Save clip</button>
+      <button id="bVid">Clip</button>
       <button id="bAll">Full video</button>
+      <button id="bSound">Sound: Off</button>
       <button id="bPause">Pause</button>
       <button id="bEdit">Edit</button>
-      <button id="bMerge">Merge web export</button>
+      <button id="bMerge">Merge web</button>
     </div>
   </div>
   <div id="check" class="layer sheet hide">
@@ -103,6 +110,7 @@ const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = p => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
 const fmt = n => Math.round(n || 0).toLocaleString('en-US');
+const usd = n => '$' + Math.round(n || 0).toLocaleString('en-US');
 const shortNum = n => {
   n = Number(n) || 0;
   if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
@@ -121,6 +129,61 @@ function clean(s, max = 90) {
   const cut = s.slice(0, max - 1), sp = cut.lastIndexOf(' ');
   return (sp > max * 0.5 ? cut.slice(0, sp) : cut).replace(/[\s,.;:-]+$/, '') + '...';
 }
+
+/* ============ Offline Procedural Synth Engine (Web Audio API) ============ */
+const AudioEngine = (() => {
+  let ctx = null, master = null, recDest = null, timer = null, step = 0, enabled = false;
+  // D minor 9 / F major 7 orbital arp frequencies (Hz)
+  const scale = [146.83, 174.61, 220.00, 261.63, 293.66, 329.63, 349.23, 440.00];
+  const pattern = [0, 2, 4, 3, 5, 4, 2, 1, 0, 3, 6, 4, 7, 5, 4, 2];
+  function init() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0.22;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'lowpass'; filt.frequency.value = 1450; filt.Q.value = 2.4;
+    master.connect(filt);
+    filt.connect(ctx.destination);
+    recDest = ctx.createMediaStreamDestination();
+    filt.connect(recDest);
+  }
+  function note(freq, dur, type = 'triangle', vol = 0.25) {
+    if (!ctx || !enabled) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(master);
+    osc.start(t); osc.stop(t + dur + 0.03);
+  }
+  function tick() {
+    if (!enabled) return;
+    const idx = pattern[step % pattern.length];
+    note(scale[idx], 0.26, 'triangle', 0.22);
+    if (step % 4 === 0) note(scale[0] / 2, 0.55, 'sine', 0.34);
+    if (step % 8 === 4) note(scale[2] / 2, 0.48, 'sine', 0.26);
+    step++;
+  }
+  return {
+    toggle() {
+      init();
+      if (!ctx) return false;
+      if (ctx.state === 'suspended') ctx.resume();
+      enabled = !enabled;
+      if (enabled && !timer) { tick(); timer = setInterval(tick, 220); }
+      if (!enabled && timer) { clearInterval(timer); timer = null; }
+      return enabled;
+    },
+    chime() { if (enabled) note(587.33, 0.35, 'sine', 0.16); },
+    isOn() { return enabled; },
+    getStream() { return enabled && recDest ? recDest.stream : null; },
+  };
+})();
 
 /* ============ WebGL Orbital Dawn shader ============ */
 const glc = document.createElement('canvas'); glc.width = 1080; glc.height = 1920;
@@ -175,7 +238,7 @@ const cv = $('stage'), X = cv.getContext('2d');
 const SANS = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const MONO = "ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, monospace";
 const C = {
-  panel: 'rgba(7,10,20,0.80)', border: 'rgba(255,255,255,0.16)',
+  panel: 'rgba(7,10,20,0.82)', border: 'rgba(255,255,255,0.16)',
   txt: '#f4f7ff', dim: '#95a4c6', amber: '#ff9f1c', lime: '#c4ff3d',
   cyan: '#22e1ff', rose: '#ff3d81', violet: '#9d7bff', paper: '#f4f0e6', ink: '#141310'
 };
@@ -215,9 +278,9 @@ function slideChrome(label, idx, total) {
 }
 function statTile(x, y, w, h, label, value, color = C.txt, sub = '') {
   drawCard(x, y, w, h, 'rgba(255,255,255,0.14)');
-  font(23, 600, MONO); T(label, x + 26, y + 46, C.dim);
-  const s = fitText(value, 60, w - 52, 800, SANS);
-  font(s, 800, SANS); T(value, x + 26, y + 118, color);
+  font(22, 600, MONO); T(label, x + 26, y + 46, C.dim);
+  const s = fitText(value, 58, w - 52, 800, SANS);
+  font(s, 800, SANS); T(value, x + 26, y + 116, color);
   if (sub) { font(21, 500, SANS); T(sub, x + 26, y + h - 24, C.dim); }
 }
 function modelColor(name) {
@@ -232,15 +295,16 @@ function buildSlides(D) {
   const T0 = D.totals || {}, B = D.breakdowns || {}, E = D.editorial || {}, SRC = D.sources || {};
   const S = [];
 
-  // Build active source manifest dynamically
   const manifest = [];
   if (SRC.claude && SRC.claude.present) manifest.push(['CLAUDE CODE', `${shortNum(T0.tokens_claude_full)} tok · ${fmt(SRC.claude.sessions_total)} sess`]);
   if (SRC.codex && SRC.codex.present) manifest.push(['CODEX CLI / DESKTOP', `${shortNum(T0.tokens_codex)} tok · ${fmt(SRC.codex.threads)} threads`]);
   if ((SRC.gemini && SRC.gemini.present) || T0.antigravity_steps > 0) manifest.push(['GEMINI / ANTIGRAVITY', `${fmt(T0.antigravity_steps)} steps`]);
-  if (SRC.cursor && SRC.cursor.present) manifest.push(['CURSOR', `${fmt(SRC.cursor.conversations)} composers`]);
   if (SRC.t3 && SRC.t3.present) manifest.push(['T3 CODE ORCHESTRATOR', `${fmt(T0.t3_threads)} threads · ${fmt(T0.subagents_spawned)} subagents`]);
   if (SRC.github && SRC.github.present) manifest.push(['GITHUB GRAPHQL', `${fmt(T0.gh_contributions)} contribs · ${fmt(T0.gh_prs_merged)} merged PRs`]);
   if (SRC.git && SRC.git.present) manifest.push(['LOCAL GIT REPOS', `${fmt(T0.git_commits)} commits · ${fmt(T0.git_repos)} repos`]);
+  if (SRC.imessage && SRC.imessage.present) manifest.push(['IMESSAGE (LOCAL DB)', `${fmt(SRC.imessage.sent)} sent · ${fmt(SRC.imessage.received)} recv`]);
+  if (SRC.browser && SRC.browser.present) manifest.push(['BROWSER + SCREENSHOTS', `${fmt(SRC.browser.localhost_visits)} localhost · ${fmt(SRC.browser.total_visits)} visits`]);
+  if (SRC.shell && SRC.shell.present) manifest.push(['SHELL HISTORY', `${fmt(SRC.shell.human_commands)} human cmds`]);
   if (SRC.mcp_inbox && SRC.mcp_inbox.present) manifest.push([(SRC.mcp_inbox.provider || 'INBOX MCP').toUpperCase(), `${fmt(SRC.mcp_inbox.emails_sent || 0)} sent · ${fmt(SRC.mcp_inbox.meetings_attended || 0)} mtgs`]);
   if (SRC.mcp_tasks && SRC.mcp_tasks.present) manifest.push([(SRC.mcp_tasks.provider || 'TASKS MCP').toUpperCase(), `${fmt(SRC.mcp_tasks.tasks_completed || 0)} tasks · ${SRC.mcp_tasks.actual_hours || 0}h`]);
   if (SRC.vault && SRC.vault.present) manifest.push([(SRC.vault.name || 'MEMORY VAULT').toUpperCase(), `${fmt(T0.vault_total_records)} records`]);
@@ -250,7 +314,7 @@ function buildSlides(D) {
     label: `${D.year} AI OMNI-WRAPPED`, mood: 0.45, d: 6.5,
     f(st) {
       X.globalAlpha = ease(st / 0.65);
-      font(28, 700, MONO); T(`${(D.name || 'YOU').toUpperCase()} · ${manifest.length} LOCAL SOURCES`, PAD, 275, C.amber);
+      font(28, 700, MONO); T(`${(D.name || 'YOU').toUpperCase()} · ${manifest.length} VERIFIED SOURCES`, PAD, 275, C.amber);
       font(152, 900, SANS); T(String(D.year), PAD - 6, 435, C.txt);
       font(92, 800, SANS); T('OMNI AI', PAD - 4, 542, C.lime);
       T('WRAPPED.', PAD - 4, 638, C.txt);
@@ -261,9 +325,9 @@ function buildSlides(D) {
       const shown = manifest.slice(0, 8);
       const yBase = 865, cardH = Math.max(220, 96 + shown.length * 78);
       drawCard(PAD, yBase, W_IN, cardH, 'rgba(196,255,61,0.34)');
-      font(23, 700, MONO); T('VERIFIED LOCALLY (ZERO CLOUD UPLOADS)', PAD + 30, yBase + 48, C.lime);
+      font(23, 700, MONO); T('MINED 100% LOCALLY (ZERO CLOUD UPLOADS)', PAD + 30, yBase + 48, C.lime);
       shown.forEach((row, i) => {
-        X.globalAlpha = ease((st - 0.35 - i * 0.14) / 0.35);
+        X.globalAlpha = ease((st - 0.3 - i * 0.12) / 0.35);
         const ry = yBase + 114 + i * 78;
         font(24, 700, MONO); T(row[0], PAD + 30, ry, C.txt);
         font(23, 600, MONO); T(row[1], 1080 - PAD - 30, ry, C.cyan, 'right');
@@ -290,7 +354,7 @@ function buildSlides(D) {
         font(26, 600, MONO);
         T(hasTok ? `${fmt(T0.tokens_verified * k)} exact local tokens` : `${fmt(T0.words_you * k)} words typed`, PAD, 550, C.dim);
 
-        if (hasTok && (T0.tokens_claude_full > 0 && T0.tokens_codex > 0)) {
+        if (hasTok && T0.tokens_claude_full > 0 && T0.tokens_codex > 0) {
           const barY = 620, barH = 46, clFrac = T0.tokens_claude_full / Math.max(1, T0.tokens_verified);
           const barK = ease((st - 0.65) / 0.9);
           X.fillStyle = 'rgba(255,255,255,0.1)'; roundRect(PAD, barY, W_IN, barH, 12); X.fill();
@@ -309,12 +373,104 @@ function buildSlides(D) {
         statTile(PAD + tw + g, y1, tw, th, T0.prompts_agent_to_agent ? 'AGENT HANDOFFS' : 'ACTIVE DAYS', fmt((T0.prompts_agent_to_agent || T0.prompt_active_days) * ease((st - 0.7) / 1)), C.violet, T0.prompts_agent_to_agent ? 'Inter-agent turns' : `${T0.prompt_streak}d longest streak`);
         if (T0.words_back_est > 0) statTile(PAD, y2, tw, th, 'OUTPUT GENERATED', shortNum(T0.words_back_est * ease((st - 0.9) / 1)) + ' words', C.txt, `~${fmt(novels)} full novels`);
         if (T0.prompts_mobile > 0) statTile(PAD + tw + g, y2, tw, th, 'MOBILE PROMPTS', fmt(T0.prompts_mobile * ease((st - 1.1) / 1)), C.amber, 'Sent from your phone');
-        else if (T0.antigravity_steps > 0) statTile(PAD + tw + g, y2, tw, th, 'GEMINI STEPS', fmt(T0.antigravity_steps * ease((st - 1.1) / 1)), C.amber, 'Local agent steps');
       }
     });
   }
 
-  // 3. TOP MODELS LEADERBOARD
+  // 3. THE BILL YOU DIDN'T PAY (API LIST-PRICE ARBITRAGE!)
+  if (T0.api_list_usd >= 100) {
+    S.push({
+      label: 'SUBSCRIPTION ARBITRAGE', mood: 0.78, d: 6.5,
+      f(st) {
+        const k = ease((st - 0.15) / 1.3);
+        font(28, 700, MONO); T("THE BILL YOU DIDN'T PAY (EST. LIST API)", PAD, 260, C.amber);
+        const val = usd(T0.api_list_usd * k);
+        const s = fitText(val, 204, W_IN, 900, SANS);
+        font(s, 900, SANS); T(val, PAD - 8, 468, C.lime);
+        font(28, 600, SANS);
+        wrap(`Honest cache-adjusted API value (${T0.cache_hit_pct || 0}% prompt-cache hits).`, W_IN)
+          .forEach((ln, li) => T(ln, PAD, 534 + li * 38, C.txt));
+
+        const g = 24, tw = (W_IN - g) / 2, th = 220;
+        statTile(PAD, 610, tw, th, 'CLAUDE API VALUE', usd((T0.api_claude_usd || 0) * ease((st - 0.5) / 1)), C.amber, 'Opus/Sonnet/Haiku list rates');
+        statTile(PAD + tw + g, 610, tw, th, 'CODEX API VALUE', usd((T0.api_codex_usd || 0) * ease((st - 0.7) / 1)), C.cyan, 'Conservative $0.65/1M blend');
+
+        const by = 875;
+        drawCard(PAD, by, W_IN, 330, 'rgba(196,255,61,0.42)');
+        font(25, 700, MONO); T('FLAT-PLAN ARBITRAGE MULTIPLIER', PAD + 32, by + 56, C.lime);
+        font(132, 900, SANS); T(`${((T0.arbitrage_multiplier || 0) * ease((st - 0.9) / 1)).toFixed(1)}x`, PAD + 28, by + 195, C.txt);
+        font(28, 500, SANS);
+        wrap(`Estimated vs. ${usd(T0.annual_sub_usd || 4800)}/yr in flat subscriptions. Cache pricing applied so this is real, not inflated.`, W_IN - 64)
+          .forEach((ln, li) => T(ln, PAD + 32, by + 248 + li * 38, C.dim));
+      }
+    });
+  }
+
+  // 4. HUMANS vs. AI + SHELL LEVERAGE
+  const hasImsg = SRC.imessage && SRC.imessage.present;
+  const hasShell = SRC.shell && SRC.shell.present;
+  if (hasImsg || hasShell) {
+    S.push({
+      label: hasImsg ? 'HUMANS VS. AI' : 'HUMAN VS. AGENT LEVERAGE', mood: 0.90, d: 7,
+      f(st) {
+        if (hasImsg) {
+          const IM = SRC.imessage;
+          font(28, 700, MONO); T('IMESSAGE CHAT.DB VS. AI LOGS (ZERO NAMES)', PAD, 255, C.rose);
+          font(86, 900, SANS); T('HUMANS', PAD, 355, C.txt);
+          T('VS. MACHINES.', PAD, 448, C.lime);
+
+          const g = 24, tw = (W_IN - g) / 2, th = 225;
+          statTile(PAD, 505, tw, th, 'WORDS TO AI', shortNum((T0.words_you || 0) * ease((st - 0.3) / 0.9)), C.lime, `${fmt(T0.prompts_human)} prompts`);
+          statTile(PAD + tw + g, 505, tw, th, 'WORDS TO HUMANS', shortNum((IM.words_sent || 0) * ease((st - 0.45) / 0.9)), C.cyan, `${fmt(IM.sent)} texts sent`);
+          statTile(PAD, 755, tw, th, '"PLEASE" TO AI', fmt((T0.please || 0) * ease((st - 0.6) / 0.9)), C.amber, 'Politeness to silicon');
+          statTile(PAD + tw + g, 755, tw, th, '"PLEASE" TO HUMANS', fmt((IM.please || 0) * ease((st - 0.75) / 0.9)), C.rose, 'Politeness to carbon');
+
+          const cy = 1015;
+          drawCard(PAD, cy, W_IN, 330, 'rgba(34,225,255,0.32)');
+          font(23, 700, MONO); T('TEXT HABITS (AGGREGATE ONLY)', PAD + 30, cy + 48, C.cyan);
+          font(30, 700, SANS);
+          T(`Top Tapback: ${IM.top_tapback || 'N/A'}`, PAD + 30, cy + 114, C.txt);
+          T(`Triple-text bursts: ${fmt(IM.double_texts || 0)}x`, PAD + 30, cy + 174, C.amber);
+          const topE = (IM.top_emojis || []).slice(0, 4).map(e => `${e[0]} ${e[1]}`).join('   ');
+          if (topE) T(`Top emojis: ${topE}`, PAD + 30, cy + 234, C.lime);
+          if (hasShell && T0.leverage_ratio > 0) {
+            font(24, 700, MONO);
+            T(`SHELL LEVERAGE: ${T0.leverage_ratio}x MORE AGENT CMDS THAN HUMAN`, PAD + 30, cy + 296, C.dim);
+          }
+        } else {
+          const SH = SRC.shell;
+          font(28, 700, MONO); T('LOCAL SHELL HISTORY VS. AGENT EXECUTION', PAD, 255, C.amber);
+          const big = T0.leverage_ratio > 0 ? `${T0.leverage_ratio}x` : fmt(SH.human_commands);
+          font(178, 900, SANS); T(big, PAD - 8, 435, C.lime);
+          font(36, 700, SANS); T(T0.leverage_ratio > 0 ? 'agent-to-human terminal leverage ratio.' : 'commands typed manually in your shell.', PAD, 498, C.txt);
+
+          const g = 24, tw = (W_IN - g) / 2, th = 220;
+          statTile(PAD, 560, tw, th, 'AGENT SHELL CMDS', fmt((T0.shell_commands || T0.claude_tool_calls) * ease((st - 0.35) / 0.9)), C.cyan, 'Executed autonomously');
+          statTile(PAD + tw + g, 560, tw, th, 'YOUR SHELL HISTORY', fmt(SH.human_commands * ease((st - 0.5) / 0.9)), C.amber, `${(SH.shells || []).join(' + ')} history`);
+
+          const cy = 820;
+          drawCard(PAD, cy, W_IN, 360, 'rgba(255,255,255,0.14)');
+          font(23, 700, MONO); T('YOUR TOP TYPED BINARIES (ARGS STRIPPED)', PAD + 30, cy + 48, C.dim);
+          const topC = (SH.top_commands || []).slice(0, 5), maxC = Math.max(...topC.map(x => x[1]), 1);
+          topC.forEach((c, i) => {
+            const ry = cy + 108 + i * 50, k = ease((st - 0.7 - i * 0.1) / 0.6);
+            font(28, 700, MONO); T(c[0], PAD + 30, ry, C.txt);
+            const bx = PAD + 310, bw = 460;
+            X.fillStyle = 'rgba(255,255,255,0.1)'; roundRect(bx, ry - 20, bw, 22, 6); X.fill();
+            X.fillStyle = i === 0 ? C.lime : C.cyan; roundRect(bx, ry - 20, bw * (c[1] / maxC) * k, 22, 6); X.fill();
+            font(24, 700, MONO); T(fmt(c[1]), 1080 - PAD - 30, ry, C.txt, 'right');
+          });
+
+          const my = 1215, tw3 = (W_IN - 32) / 3;
+          statTile(PAD, my, tw3, 190, 'SUDO', fmt(SH.sudo_count || 0), C.amber);
+          statTile(PAD + tw3 + 16, my, tw3, 190, 'KILL / PKILL', fmt(SH.kill_count || 0), C.rose);
+          statTile(PAD + (tw3 + 16) * 2, my, tw3, 190, 'RM -RF', fmt(SH.rm_rf_count || 0), C.violet);
+        }
+      }
+    });
+  }
+
+  // 5. TOP MODELS LEADERBOARD
   if ((B.top_models || []).length >= 2) {
     S.push({
       label: 'MODEL LEADERBOARD', mood: 0.52, d: 6.5,
@@ -322,8 +478,7 @@ function buildSlides(D) {
         font(82, 900, SANS); T('YOUR MOST-BURNED', PAD, 285, C.txt);
         T('FRONTIER MODELS.', PAD, 378, C.amber);
         font(28, 500, SANS); T('Ranked by verified local token volume.', PAD, 434, C.dim);
-        const models = B.top_models.slice(0, 6);
-        const maxM = Math.max(...models.map(m => m[1]), 1);
+        const models = B.top_models.slice(0, 6), maxM = Math.max(...models.map(m => m[1]), 1);
         models.forEach((m, i) => {
           const y = 490 + i * 180, k = ease((st - 0.3 - i * 0.16) / 0.85), col = modelColor(m[0]);
           drawCard(PAD, y, W_IN, 154, i === 0 ? 'rgba(255,159,28,0.45)' : 'rgba(255,255,255,0.14)');
@@ -338,7 +493,7 @@ function buildSlides(D) {
     });
   }
 
-  // 4. MULTI-PROVIDER SPLIT
+  // 6. MULTI-PROVIDER SPLIT
   const synthEntries = Object.entries(B.prompts_by_synth || {}).filter(x => x[1] > 0);
   if (synthEntries.length >= 2) {
     S.push({
@@ -373,17 +528,49 @@ function buildSlides(D) {
     });
   }
 
-  // 5. MACHINE ROOM (AGENT OPS)
+  // 7. THE BROWSER CONFESSIONAL (skip sparse headless server profiles)
+  if (SRC.browser && SRC.browser.present && ((SRC.browser.total_visits || 0) >= 25 || (SRC.browser.localhost_visits || 0) > 0 || (SRC.browser.screenshots_2026 || 0) > 0)) {
+    const BR = SRC.browser;
+    S.push({
+      label: 'BROWSER CONFESSIONAL', mood: 0.64, d: 6.5,
+      f(st) {
+        font(28, 700, MONO); T('DOMAINS ONLY (ZERO URLS OR TITLES READ)', PAD, 255, C.cyan);
+        const hero = BR.localhost_visits > 0 ? fmt(BR.localhost_visits * ease((st - 0.15) / 1.1)) : fmt(BR.total_visits * ease((st - 0.15) / 1.1));
+        font(168, 900, SANS); T(hero, PAD - 8, 425, C.amber);
+        font(36, 700, SANS);
+        T(BR.localhost_visits > 0 ? 'times you refreshed localhost.' : 'pages visited in 2026.', PAD, 488, C.txt);
+
+        const g = 24, tw = (W_IN - g) / 2, th = 215;
+        statTile(PAD, 550, tw, th, 'WEB AI VISITS', fmt((BR.web_ai_visits || 0) * ease((st - 0.4) / 0.9)), C.lime, 'claude.ai / chatgpt / gemini');
+        statTile(PAD + tw + g, 550, tw, th, BR.screenshots_2026 > 0 ? 'SCREENSHOTS SAVED' : 'TOTAL VISITS', fmt((BR.screenshots_2026 || BR.total_visits) * ease((st - 0.55) / 0.9)), C.cyan, BR.screenshots_2026 > 0 ? 'Desktop & Screenshots folder' : `Across ${BR.browsers_read} local DBs`);
+
+        if ((BR.top_domains || []).length) {
+          const cy = 805;
+          drawCard(PAD, cy, W_IN, 450, 'rgba(255,255,255,0.14)');
+          font(23, 700, MONO); T('TOP 5 DOMAINS (HOSTNAMES ONLY)', PAD + 30, cy + 48, C.dim);
+          const ds = BR.top_domains.slice(0, 5), maxD = Math.max(...ds.map(x => x[1]), 1);
+          ds.forEach((d, i) => {
+            const ry = cy + 114 + i * 68, k = ease((st - 0.7 - i * 0.12) / 0.7);
+            font(28, 700, MONO); T(d[0], PAD + 30, ry, C.txt);
+            font(26, 700, MONO); T(fmt(d[1] * k), 1080 - PAD - 30, ry, C.lime, 'right');
+            X.fillStyle = 'rgba(255,255,255,0.09)'; roundRect(PAD + 30, ry + 14, W_IN - 60, 12, 5); X.fill();
+            X.fillStyle = i === 0 ? C.amber : C.cyan; roundRect(PAD + 30, ry + 14, (W_IN - 60) * (d[1] / maxD) * k, 12, 5); X.fill();
+          });
+        }
+      }
+    });
+  }
+
+  // 8. MACHINE ROOM
   if (T0.shell_commands > 0 || T0.claude_tool_calls > 0) {
     S.push({
       label: 'THE MACHINE ROOM', mood: 0.72, d: 6.5,
       f(st) {
         const heroVal = T0.shell_commands || T0.claude_tool_calls;
-        const heroLbl = T0.shell_commands ? 'shell commands executed for you.' : 'agent tool calls executed for you.';
         font(28, 700, MONO); T('LOCAL AGENT EXECUTION TELEMETRY', PAD, 255, C.amber);
         const s = fitText(fmt(heroVal), 186, W_IN, 900, SANS);
         font(s, 900, SANS); T(fmt(heroVal * ease((st - 0.15) / 1.2)), PAD - 6, 442, C.lime);
-        font(36, 700, SANS); T(heroLbl, PAD, 504, C.txt);
+        font(36, 700, SANS); T(T0.shell_commands ? 'shell commands executed for you.' : 'agent tool calls executed for you.', PAD, 504, C.txt);
 
         const g = 24, tw = (W_IN - g) / 2, th = 215;
         const tiles = [
@@ -409,7 +596,7 @@ function buildSlides(D) {
     });
   }
 
-  // 6. GITHUB HEATMAP (if gh present)
+  // 9. GITHUB HEATMAP
   if (SRC.github && SRC.github.present && T0.gh_contributions > 0) {
     S.push({
       label: `GITHUB ${D.year}`, mood: 0.32, d: 7,
@@ -423,8 +610,7 @@ function buildSlides(D) {
         font(23, 700, MONO); T('DAILY CONTRIBUTION HEATMAP', PAD + 30, cy + 48, C.txt);
         T(`PEAK: ${T0.gh_peak_day_date} (${fmt(T0.gh_peak_day_count)})`, 1080 - PAD - 30, cy + 48, C.amber, 'right');
 
-        const cal = SRC.github_calendar || [];
-        const cols = Math.ceil(cal.length / 7) || 52;
+        const cal = SRC.github_calendar || [], cols = Math.ceil(cal.length / 7) || 52;
         const gx = PAD + 30, gy = cy + 84, gw = W_IN - 60, step = gw / cols, cell = Math.max(8, step - 3.5);
         const revealN = Math.floor(cal.length * ease((st - 0.35) / 1.4));
         const maxDay = Math.max(...cal.map(d => d.contributionCount || 0), 1);
@@ -450,42 +636,7 @@ function buildSlides(D) {
     });
   }
 
-  // 7. LOCAL GIT CODE VOLUME
-  if (SRC.git && SRC.git.present && T0.git_commits > 0) {
-    S.push({
-      label: 'LOCAL GIT SHIPYARD', mood: 0.42, d: 7,
-      f(st) {
-        const hasLoc = T0.git_lines_added > 0;
-        font(28, 700, MONO); T('DEDUPLICATED LOCAL GIT HISTORY', PAD, 255, C.cyan);
-        const big = hasLoc ? '+' + shortNum(T0.git_lines_added * ease((st - 0.15) / 1.2)) : fmt(T0.git_commits * ease((st - 0.15) / 1.2));
-        font(168, 900, SANS); T(big, PAD - 8, 425, C.lime);
-        font(36, 700, SANS);
-        T(hasLoc ? `lines written · -${shortNum(T0.git_lines_deleted)} deleted (${fmt(T0.git_commits)} commits).` : `unique commits across ${T0.git_repos} active repos.`, PAD, 488, C.txt);
-
-        const cy = 550, ch = 460;
-        drawCard(PAD, cy, W_IN, ch, 'rgba(34,225,255,0.28)');
-        font(23, 700, MONO); T('MONTHLY COMMIT VELOCITY', PAD + 30, cy + 48, C.txt);
-        const months = ['01','02','03','04','05','06','07','08','09','10','11','12'];
-        const mLbl = ['J','F','M','A','M','J','J','A','S','O','N','D'];
-        const vals = months.map(m => (B.by_month_git && B.by_month_git[`${D.year}-${m}`]) || 0);
-        const maxM = Math.max(...vals, 1);
-        const cx = PAD + 34, cw = W_IN - 68, cBot = cy + ch - 72, cH = 260, bw = cw / 12;
-        vals.forEach((v, i) => {
-          const k = ease((st - 0.4 - i * 0.05) / 0.7), bh = Math.max(8, (v / maxM) * cH * k), isMax = v === maxM;
-          X.fillStyle = isMax ? C.lime : C.cyan;
-          roundRect(cx + i * bw + 8, cBot - bh, bw - 16, bh, 8); X.fill();
-          font(21, 700, MONO); T(mLbl[i], cx + i * bw + bw / 2, cBot + 34, isMax ? C.lime : C.dim, 'center');
-          if (isMax && k > 0.7) { font(21, 800, MONO); T(fmt(v), cx + i * bw + bw / 2, cBot - bh - 12, C.lime, 'center'); }
-        });
-
-        const g = 24, tw = (W_IN - g) / 2, sy = cy + ch + 30;
-        statTile(PAD, sy, tw, 220, 'GIT STREAK', `${T0.git_streak} DAYS`, C.amber, `${T0.git_days} active days`);
-        statTile(PAD + tw + g, sy, tw, 220, 'ACTIVE REPOS', fmt(T0.git_repos), C.lime, 'Deduplicated by commit SHA');
-      }
-    });
-  }
-
-  // 8. 24-HOUR CLOCK
+  // 10. 24-HOUR CLOCK
   if ((B.by_hour_prompts || []).some(v => v > 0)) {
     S.push({
       label: 'CIRCADIAN HEATMAP', mood: 0.86, d: 7,
@@ -519,7 +670,7 @@ function buildSlides(D) {
     });
   }
 
-  // 9. OPTIONAL SLASHY EMAIL & CALENDAR SLIDE (unlocked when MCP inbox data is merged!)
+  // 11. OPTIONAL SLASHY EMAIL & CALENDAR SLIDE
   if (SRC.mcp_inbox && SRC.mcp_inbox.present) {
     const IB = SRC.mcp_inbox;
     S.push({
@@ -528,13 +679,11 @@ function buildSlides(D) {
         font(28, 700, MONO); T(`CONNECTED VIA ${(IB.provider || 'SLASHY MCP').toUpperCase()}`, PAD, 255, C.cyan);
         font(84, 900, SANS); T('INBOX &', PAD, 360, C.txt);
         T('CALENDAR.', PAD, 452, C.amber);
-
         const g = 24, tw = (W_IN - g) / 2, th = 235;
         statTile(PAD, 520, tw, th, 'EMAILS SENT', fmt((IB.emails_sent || 0) * ease((st - 0.25) / 0.9)), C.lime, IB.busiest_month ? `Peak: ${IB.busiest_month}` : '');
         statTile(PAD + tw + g, 520, tw, th, 'EMAILS RECEIVED', fmt((IB.emails_received || 0) * ease((st - 0.4) / 0.9)), C.cyan, 'Inbox volume survived');
         statTile(PAD, 780, tw, th, 'MEETINGS ATTENDED', fmt((IB.meetings_attended || 0) * ease((st - 0.55) / 0.9)), C.amber, 'Calendar events');
         statTile(PAD + tw + g, 780, tw, th, 'HOURS IN MEETINGS', `${IB.meeting_hours || 0}h`, C.rose, 'Time on calls');
-
         if (IB.note) {
           drawCard(PAD, 1060, W_IN, 220, 'rgba(34,225,255,0.3)');
           font(23, 700, MONO); T('INBOX TAKEAWAY', PAD + 30, 1112, C.cyan);
@@ -545,95 +694,12 @@ function buildSlides(D) {
     });
   }
 
-  // 10. OPTIONAL TASKS / VAULT / FLEET SLIDE
-  if ((SRC.mcp_tasks && SRC.mcp_tasks.present) || (SRC.vault && SRC.vault.present) || (SRC.fleet && SRC.fleet.length)) {
-    S.push({
-      label: 'TASKS, MEMORY & FLEET', mood: 0.58, d: 7,
-      f(st) {
-        font(78, 900, SANS); T('BEYOND THE', PAD, 280, C.txt);
-        T('TERMINAL.', PAD, 368, C.lime);
-        const g = 24, tw = (W_IN - g) / 2, th = 215;
-        if (SRC.mcp_tasks && SRC.mcp_tasks.present) {
-          statTile(PAD, 420, tw, th, `${(SRC.mcp_tasks.provider || 'TASKS').toUpperCase()} DONE`, fmt(SRC.mcp_tasks.tasks_completed || 0), C.amber, `${SRC.mcp_tasks.actual_hours || 0}h tracked`);
-        }
-        if (SRC.vault && SRC.vault.present) {
-          statTile((SRC.mcp_tasks && SRC.mcp_tasks.present) ? PAD + tw + g : PAD, 420, tw, th, 'MEMORY VAULT', fmt(T0.vault_total_records), C.cyan, `${T0.vault_atlas} curated docs`);
-        }
-        let nextY = 670;
-        if (SRC.fleet && SRC.fleet.length) {
-          const fh = 96 + Math.min(5, SRC.fleet.length) * 72;
-          drawCard(PAD, nextY, W_IN, fh, 'rgba(196,255,61,0.34)');
-          font(23, 700, MONO); T(`LINKED FLEET · ${SRC.fleet.length} MACHINES`, PAD + 30, nextY + 48, C.lime);
-          SRC.fleet.slice(0, 5).forEach((node, i) => {
-            const ry = nextY + 110 + i * 72;
-            X.fillStyle = C.lime; X.beginPath(); X.arc(PAD + 40, ry - 9, 7, 0, Math.PI * 2); X.fill();
-            font(28, 800, SANS); T(node.name, PAD + 66, ry, C.txt);
-            font(23, 500, MONO); T(node.role || '', 1080 - PAD - 30, ry, C.dim, 'right');
-          });
-          nextY += fh + 32;
-        }
-        if ((E.big_ideas || []).length) {
-          drawCard(PAD, nextY, W_IN, 415, 'rgba(34,225,255,0.28)');
-          font(23, 700, MONO); T('BIGGEST BREAKTHROUGHS', PAD + 30, nextY + 48, C.cyan);
-          E.big_ideas.filter(Boolean).slice(0, 3).forEach((idea, i) => {
-            const iy = nextY + 112 + i * 102;
-            font(34, 900, MONO); T(`0${i + 1}`, PAD + 30, iy, i === 0 ? C.lime : (i === 1 ? C.cyan : C.amber));
-            font(28, 600, SANS);
-            wrap(idea, W_IN - 140).slice(0, 2).forEach((ln, li) => T(ln, PAD + 106, iy - 6 + li * 38, C.txt));
-          });
-        }
-      }
-    });
-  }
-
-  // 11. VOICE & MANNERS
-  if (T0.please > 0 || T0.lols > 0 || (B.catchphrases || []).length) {
-    S.push({
-      label: 'SIGNATURE VOICE', mood: 0.92, d: 6.5,
-      f(st) {
-        font(78, 900, SANS); T('HOW YOU ACTUALLY', PAD, 280, C.txt);
-        T('TALK TO AI.', PAD, 368, C.amber);
-        if ((B.catchphrases || []).length) {
-          drawCard(PAD, 430, W_IN, 360, 'rgba(255,159,28,0.32)');
-          font(23, 700, MONO); T('TOP CATCHPHRASES', PAD + 30, 482, C.amber);
-          const cps = B.catchphrases.slice(0, 3), maxC = Math.max(...cps.map(c => c[1]), 1);
-          cps.forEach((c, i) => {
-            const ry = 556 + i * 90, k = ease((st - 0.3 - i * 0.2) / 0.8);
-            font(34, 800, SANS); T(`"${c[0]}"`, PAD + 30, ry, C.txt);
-            font(32, 700, MONO); T(`${fmt(c[1] * k)}x`, 1080 - PAD - 30, ry, C.lime, 'right');
-            X.fillStyle = 'rgba(255,255,255,0.1)'; roundRect(PAD + 30, ry + 18, W_IN - 60, 16, 6); X.fill();
-            X.fillStyle = i === 0 ? C.amber : (i === 1 ? C.lime : C.cyan);
-            roundRect(PAD + 30, ry + 18, (W_IN - 60) * (c[1] / maxC) * k, 16, 6); X.fill();
-          });
-        }
-        const my = 825, tw = (W_IN - 32) / 3;
-        statTile(PAD, my, tw, 190, 'PLEASE', fmt(T0.please * ease((st - 0.7) / 0.8)), C.lime);
-        statTile(PAD + tw + 16, my, tw, 190, 'THANKS', fmt(T0.thanks * ease((st - 0.85) / 0.8)), C.cyan);
-        statTile(PAD + (tw + 16) * 2, my, tw, 190, 'LOL / HAHA', fmt(T0.lols * ease((st - 1.0) / 0.8)), C.amber);
-
-        if (E.quote_text) {
-          const qy = 1060;
-          drawCard(PAD, qy, W_IN, 440, 'rgba(34,225,255,0.35)');
-          font(25, 700, MONO); T(`VERIFIED LOG${E.quote_time ? ' · ' + E.quote_time : ''}`, PAD + 32, qy + 54, C.cyan);
-          X.fillStyle = C.cyan; X.fillRect(PAD + 32, qy + 90, 8, 128);
-          font(44, 800, SANS);
-          wrap(`"${E.quote_text}"`, W_IN - 100).slice(0, 3).forEach((ln, i) => T(ln, PAD + 64, qy + 142 + i * 56, C.txt));
-          if (E.quote_2_text) {
-            font(23, 700, MONO); T(`ALSO${E.quote_2_time ? ' AT ' + E.quote_2_time : ''}`, PAD + 32, qy + 298, C.amber);
-            font(30, 600, SANS);
-            wrap(`"${E.quote_2_text}"`, W_IN - 64).slice(0, 2).forEach((ln, i) => T(ln, PAD + 32, qy + 350 + i * 44, C.dim));
-          }
-        }
-      }
-    });
-  }
-
   // 12. ARCHETYPE
   if (E.persona) {
     S.push({
       label: 'ARCHETYPE', mood: 0.62, d: 7,
       f(st) {
-        font(26, 700, MONO); T('SYNTHESIS COMPLETE', PAD, 300, C.lime);
+        font(26, 700, MONO); T('OMNI SYNTHESIS COMPLETE', PAD, 300, C.lime);
         const k = ease((st - 0.15) / 1.1);
         for (let i = 0; i < 24; i++) {
           X.fillStyle = i / 24 < k ? (i > 16 ? C.lime : C.amber) : 'rgba(255,255,255,0.12)';
@@ -668,19 +734,19 @@ function buildSlides(D) {
 }
 
 function drawReceipt(D, st) {
-  const T0 = D.totals || {}, B = D.breakdowns || {}, E = D.editorial || {}, SRC = D.sources || {};
+  const T0 = D.totals || {}, E = D.editorial || {}, SRC = D.sources || {};
   const x = 122, w = 836, pad = 52;
   const rows = [
     T0.tokens_verified ? ['VERIFIED TOKENS', shortNum(T0.tokens_verified)] : null,
+    T0.api_list_usd >= 100 ? ['EST. API VALUE', `${usd(T0.api_list_usd)} (${T0.arbitrage_multiplier}X)`] : null,
     T0.prompts_human ? ['DIRECT PROMPTS', fmt(T0.prompts_human)] : null,
     T0.gh_contributions ? ['GITHUB CONTRIBS', `${fmt(T0.gh_contributions)} (${T0.gh_streak}D STREAK)`] : null,
     T0.gh_prs_merged ? ['MERGED PRS', `${fmt(T0.gh_prs_merged)} / ${fmt(T0.gh_prs_authored)}`] : null,
-    T0.git_lines_added ? ['LOCAL GIT LOC', `+${shortNum(T0.git_lines_added)} / -${shortNum(T0.git_lines_deleted)}`] : (T0.git_commits ? ['LOCAL COMMITS', `${fmt(T0.git_commits)} (${T0.git_repos} REPOS)`] : null),
-    T0.shell_commands ? ['SHELL COMMANDS', fmt(T0.shell_commands)] : null,
-    T0.subagents_spawned ? ['SUBAGENTS', fmt(T0.subagents_spawned)] : null,
+    T0.git_lines_added ? ['LOCAL GIT LOC', `+${shortNum(T0.git_lines_added)} / -${shortNum(T0.git_lines_deleted)}`] : null,
+    T0.leverage_ratio ? ['SHELL LEVERAGE', `${T0.leverage_ratio}X AGENT / HUMAN`] : null,
+    (SRC.imessage && SRC.imessage.present) ? ['AI VS HUMANS', `${shortNum(T0.words_you)}W VS ${shortNum(SRC.imessage.words_sent)}W`] : null,
+    (SRC.browser && SRC.browser.localhost_visits) ? ['LOCALHOST HITS', fmt(SRC.browser.localhost_visits)] : null,
     (SRC.mcp_inbox && SRC.mcp_inbox.present) ? ['EMAILS / MTGS', `${fmt(SRC.mcp_inbox.emails_sent || 0)} SENT · ${fmt(SRC.mcp_inbox.meetings_attended || 0)} MTGS`] : null,
-    (SRC.mcp_tasks && SRC.mcp_tasks.present) ? ['TASKS DONE', `${fmt(SRC.mcp_tasks.tasks_completed || 0)} (${SRC.mcp_tasks.actual_hours || 0}H)`] : null,
-    T0.vault_total_records ? ['VAULT RECORDS', fmt(T0.vault_total_records)] : null,
   ].filter(Boolean).slice(0, 10);
 
   const H = 640 + rows.length * 48;
@@ -820,7 +886,11 @@ function buildProg() {
     seg.appendChild(bar); seg.onclick = () => { if (!rec) go(i); }; el.appendChild(seg);
   });
 }
-function go(i) { cur = clamp(i, 0, SL.length - 1); slideStart = now(); if (paused) pauseAt = slideStart; }
+function go(i) {
+  const next = clamp(i, 0, SL.length - 1);
+  if (next !== cur) AudioEngine.chime();
+  cur = next; slideStart = now(); if (paused) pauseAt = slideStart;
+}
 function drawSlideAt(idx, st, gt) {
   const s = SL[idx]; drawBg(7.3 + gt * 0.35, s.mood || 0.35); X.drawImage(glc, 0, 0);
   if (!s.receipt) slideChrome(s.label, idx, SL.length); s.f(st);
@@ -850,17 +920,21 @@ function saveImage() {
   const s = SL[cur]; drawSlideAt(cur, s.d + 1, now());
   cv.toBlob(b => dl(b, `omni-wrapped-${DATA.year}-${String(cur + 1).padStart(2, '0')}.png`), 'image/png');
 }
-function pickMime() {
-  for (const m of ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']) {
-    if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
-  }
+function pickMime(withAudio) {
+  const list = withAudio
+    ? ['video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4']
+    : ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  for (const m of list) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
   return '';
 }
 function record(all) {
   if (rec) return;
-  const mime = pickMime();
+  const audioStream = AudioEngine.getStream();
+  const mime = pickMime(!!audioStream);
   if (!mime || !cv.captureStream) { alert('This browser cannot record video. Save PNGs or try Chrome/Safari.'); return; }
-  const mr = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 12e6 }), chunks = [];
+  const vStream = cv.captureStream(30);
+  const tracks = [...vStream.getVideoTracks(), ...(audioStream ? audioStream.getAudioTracks() : [])];
+  const mr = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 12e6 }), chunks = [];
   mr.ondataavailable = e => e.data.size && chunks.push(e.data);
   mr.onstop = () => {
     dl(new Blob(chunks, { type: mime }), `omni-wrapped-${DATA.year}-${all ? 'full' : String(cur + 1).padStart(2, '0')}.${mime.includes('mp4') ? 'mp4' : 'webm'}`);
@@ -915,6 +989,11 @@ $('tapL').onclick = () => { if (!rec) go(cur - 1); };
 $('bImg').onclick = saveImage;
 $('bVid').onclick = () => record(false);
 $('bAll').onclick = () => record(true);
+$('bSound').onclick = () => {
+  const on = AudioEngine.toggle();
+  $('bSound').textContent = on ? 'Sound: On' : 'Sound: Off';
+  $('bSound').classList.toggle('on', on);
+};
 $('bPause').onclick = () => {
   if (paused) { slideStart += now() - pauseAt; paused = false; $('bPause').textContent = 'Pause'; $('bPause').classList.remove('on'); if (stTime() > SL[cur].d) go(cur === SL.length - 1 ? 0 : cur + 1); }
   else { paused = true; pauseAt = now(); $('bPause').textContent = 'Play'; $('bPause').classList.add('on'); }

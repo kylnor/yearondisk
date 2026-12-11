@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
 ai-omni-wrapped: zero-dependency, 100% local year-in-review miner.
-Reads local CLI / IDE / agent / Git / vault telemetry on macOS, Linux, and Windows.
-Never uploads raw data. Optional --merge-export merges Claude, ChatGPT, and Gemini Takeout.
-Optional --extra-json merges MCP aggregates (Slashy email/calendar, Sunsama, Fleet) & editorial copy.
+Mines local AI CLIs/harnesses, Git, GitHub, Vaults, iMessage (macOS chat.db),
+Shell history (zsh/bash/fish), Browser domains (Chrome/Arc/Safari/Brave/Firefox),
+Screenshots, and honest list-price API arbitrage.
+Never uploads raw data. Never writes contact names, phone numbers, URLs, or message bodies.
 """
 import argparse
 import collections
@@ -17,12 +18,24 @@ import re
 import shutil
 import sqlite3
 import subprocess
-import sys
+import tempfile
+import urllib.parse
 import zipfile
 
 AUTO_PROMPT_RE = re.compile(
     r'^(\[T3 Code:|\[job:|\[System|Delegated task|You are [A-Z]|<task>|<system|\[auto|\[Message\])',
     re.I,
+)
+WEB_AI_DOMAINS = {
+    "claude.ai", "chatgpt.com", "chat.openai.com", "gemini.google.com",
+    "aistudio.google.com", "perplexity.ai", "poe.com", "grok.com",
+}
+TAPBACK_MAP = {
+    2000: "Loved", 2001: "Liked", 2002: "Disliked",
+    2003: "Laughed", 2004: "Emphasized", 2005: "Questioned",
+}
+EMOJI_RE = re.compile(
+    "[\U0001F300-\U0001F6FF\U0001F900-\U0001FAFF\u2600-\u27BF]", flags=re.UNICODE
 )
 
 
@@ -43,6 +56,16 @@ def detect_git_author_hints():
     if user:
         hints.append(user.lower())
     return list(dict.fromkeys(h for h in hints if len(h) >= 3))
+
+
+def claude_rates_per_m(model: str):
+    """Published standard USD per 1M tokens: (input, output, cache_read, cache_create)."""
+    m = (model or "").lower()
+    if "opus" in m:
+        return (15.0, 75.0, 1.50, 18.75)
+    if "haiku" in m:
+        return (0.80, 4.00, 0.08, 1.00)
+    return (3.0, 15.0, 0.30, 3.75)
 
 
 def scan_claude_jsonl(args):
@@ -86,20 +109,23 @@ def scan_claude_jsonl(args):
                     tcc = int(usage.get("cache_creation_input_tokens") or 0)
                     prev = by_msg.get(mid)
                     if prev is None or tout >= prev[2]:
-                        by_msg[mid] = (model, tin, tout, tcr, tcc, d_str)
+                        by_msg[mid] = (model, tin, tout, tcr, tcc)
     except Exception:
         return None
     models = collections.Counter()
+    model_usd = collections.Counter()
     tot_in = tot_out = tot_cr = tot_cc = 0
-    for model, tin, tout, tcr, tcc, _ in by_msg.values():
+    for model, tin, tout, tcr, tcc in by_msg.values():
         models[model] += tin + tout + tcr + tcc
+        ri, ro, rcr, rcc = claude_rates_per_m(model)
+        model_usd[model] += (tin * ri + tout * ro + tcr * rcr + tcc * rcc) / 1e6
         tot_in += tin
         tot_out += tout
         tot_cr += tcr
         tot_cc += tcc
     return {
         "in": tot_in, "out": tot_out, "cr": tot_cr, "cc": tot_cc,
-        "msgs": len(by_msg), "tools": tool_calls, "models": dict(models),
+        "tools": tool_calls, "models": dict(models), "usd": sum(model_usd.values()),
     }
 
 
@@ -108,7 +134,9 @@ def mine_claude(home: pathlib.Path, year: int, deep: bool, workers: int):
         "present": False, "stats_cache_through": None,
         "sessions_total": 0, "sessions_post_cache": 0,
         "tokens_total": 0, "tokens_in": 0, "tokens_out": 0,
-        "tokens_post_cache": 0, "tool_calls": 0, "models": {}, "prompts": [],
+        "tokens_cache_read": 0, "tokens_cache_create": 0,
+        "tokens_post_cache": 0, "tool_calls": 0, "list_api_usd": 0.0,
+        "models": {}, "prompts": [],
     }
     root = home / ".claude"
     if not root.exists():
@@ -133,9 +161,13 @@ def mine_claude(home: pathlib.Path, year: int, deep: bool, workers: int):
                 tcr = int(u.get("cacheReadInputTokens") or 0)
                 tcc = int(u.get("cacheCreationInputTokens") or 0)
                 tot = tin + tout + tcr + tcc
+                ri, ro, rcr, rcc = claude_rates_per_m(m)
+                out["list_api_usd"] += (tin * ri + tout * ro + tcr * rcr + tcc * rcc) / 1e6
                 models[m] += tot
                 out["tokens_in"] += tin
                 out["tokens_out"] += tout
+                out["tokens_cache_read"] += tcr
+                out["tokens_cache_create"] += tcc
                 out["tokens_total"] += tot
         except Exception:
             pass
@@ -162,11 +194,15 @@ def mine_claude(home: pathlib.Path, year: int, deep: bool, workers: int):
                 tot = res["in"] + res["out"] + res["cr"] + res["cc"]
                 out["tokens_in"] += res["in"]
                 out["tokens_out"] += res["out"]
+                out["tokens_cache_read"] += res["cr"]
+                out["tokens_cache_create"] += res["cc"]
                 out["tokens_total"] += tot
                 out["tokens_post_cache"] += tot
                 out["tool_calls"] += res["tools"]
+                out["list_api_usd"] += res["usd"]
                 models.update(res["models"])
 
+    out["list_api_usd"] = round(out["list_api_usd"], 2)
     models.pop("<synthetic>", None)
     out["models"] = dict(models.most_common(12))
 
@@ -185,7 +221,7 @@ def mine_claude(home: pathlib.Path, year: int, deep: bool, workers: int):
 
 
 def mine_codex(home: pathlib.Path, year: int):
-    out = {"present": False, "threads": 0, "tokens_total": 0, "models": {}, "prompts": []}
+    out = {"present": False, "threads": 0, "tokens_total": 0, "list_api_usd": 0.0, "models": {}, "prompts": []}
     root = home / ".codex"
     if not root.exists():
         return out
@@ -205,6 +241,8 @@ def mine_codex(home: pathlib.Path, year: int):
                 if model and "no-such-model" not in model:
                     models[model] += int(tok or 0)
             out["models"] = dict(models.most_common(10))
+            # Conservative blended cached+output USD per 1M tokens for Codex threads
+            out["list_api_usd"] = round((out["tokens_total"] / 1e6) * 0.65, 2)
         except Exception:
             pass
         finally:
@@ -238,22 +276,23 @@ def mine_gemini_cli(home: pathlib.Path, year: int):
             pass
         finally:
             con.close()
-    # Gemini CLI chat logs (~/.gemini/tmp/*/chats/*.json)
-    for p in (home / ".gemini/tmp").glob("*/chats/*.json") if (home / ".gemini/tmp").exists() else []:
-        out["present"] = True
-        try:
-            j = json.loads(p.read_text(errors="replace"))
-            msgs = j.get("messages") if isinstance(j, dict) else (j if isinstance(j, list) else [])
-            out["conversations"] += 1
-            for m in msgs:
-                if isinstance(m, dict) and m.get("type") == "user":
-                    ts = m.get("timestamp") or ""
-                    txt = str(m.get("content") or "").strip()
-                    dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone() if ts else None
-                    if dt and dt.year == year and txt:
-                        out["prompts"].append(("Gemini", "cli", dt, txt))
-        except Exception:
-            continue
+    tmp_root = home / ".gemini/tmp"
+    if tmp_root.exists():
+        for p in tmp_root.glob("*/chats/*.json"):
+            out["present"] = True
+            try:
+                j = json.loads(p.read_text(errors="replace"))
+                msgs = j.get("messages") if isinstance(j, dict) else (j if isinstance(j, list) else [])
+                out["conversations"] += 1
+                for m in msgs:
+                    if isinstance(m, dict) and m.get("type") == "user":
+                        ts = m.get("timestamp") or ""
+                        txt = str(m.get("content") or "").strip()
+                        dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone() if ts else None
+                        if dt and dt.year == year and txt:
+                            out["prompts"].append(("Gemini", "cli", dt, txt))
+            except Exception:
+                continue
     return out
 
 
@@ -269,7 +308,6 @@ def mine_cursor(home: pathlib.Path, year: int):
             cands.append(pathlib.Path(appdata) / "Cursor/User/globalStorage/state.vscdb")
     else:
         cands.append(home / ".config/Cursor/User/globalStorage/state.vscdb")
-
     for db in cands:
         if not db.exists():
             continue
@@ -347,7 +385,6 @@ def mine_t3(home: pathlib.Path, year: int):
     finally:
         con.close()
 
-    # T3 Antigravity transcript step counts
     ag_root = home / ".t3/userdata/providers/antigravity"
     if ag_root.exists():
         for p in ag_root.glob("*/antigravity-acp/brain/*/.system_generated/logs/transcript.jsonl"):
@@ -367,6 +404,332 @@ def mine_t3(home: pathlib.Path, year: int):
     return out
 
 
+def decode_imessage_attributed_body(blob: bytes) -> str:
+    """Extract UTF-8 message string from macOS typedstream attributedBody without external deps."""
+    if not blob:
+        return ""
+    idx = blob.find(b"NSString")
+    if idx < 0:
+        return ""
+    # Skip header bytes until length marker '+' (0x2b)
+    plus = blob.find(b"+", idx)
+    if plus < 0 or plus + 2 >= len(blob):
+        return ""
+    b0 = blob[plus + 1]
+    if b0 == 0x81 and plus + 4 < len(blob):
+        length = int.from_bytes(blob[plus + 2:plus + 4], "little")
+        start = plus + 4
+    elif b0 == 0x82 and plus + 6 < len(blob):
+        length = int.from_bytes(blob[plus + 2:plus + 6], "little")
+        start = plus + 6
+    else:
+        length = b0
+        start = plus + 2
+    if length <= 0 or start + length > len(blob):
+        return ""
+    return blob[start:start + length].decode("utf-8", "ignore").strip()
+
+
+def mine_imessage(home: pathlib.Path, year: int):
+    """Mine aggregate 2026 iMessage counts on macOS (zero names, numbers, or message text stored)."""
+    out = {"present": False}
+    db = home / "Library/Messages/chat.db"
+    if not db.exists():
+        return out
+    tmp_dir = tempfile.mkdtemp(prefix="omni_imsg_")
+    try:
+        snap = pathlib.Path(tmp_dir) / "chat.db"
+        try:
+            shutil.copy2(db, snap)
+            for ext in ("-wal", "-shm"):
+                s = pathlib.Path(str(db) + ext)
+                if s.exists():
+                    shutil.copy2(s, pathlib.Path(str(snap) + ext))
+        except PermissionError:
+            return {"present": False, "permission_needed": True, "hint": "Grant Full Disk Access to Terminal/T3 to include macOS iMessage stats."}
+
+        con = sqlite3.connect(f"file:{snap}?mode=ro", uri=True)
+        # Apple CoreData epoch is 2001-01-01 UTC; modern macOS uses nanoseconds
+        y0_unix = int(datetime.datetime(year, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+        y1_unix = int(datetime.datetime(year + 1, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+        c0_ns = (y0_unix - 978307200) * 1_000_000_000
+        c1_ns = (y1_unix - 978307200) * 1_000_000_000
+
+        rows = con.execute("""
+            SELECT m.is_from_me, m.text, m.attributedBody, m.associated_message_type, cmj.chat_id
+            FROM message m
+            LEFT JOIN chat_message_join cmj ON cmj.message_id = m.ROWID
+            WHERE m.date >= ? AND m.date < ?
+            ORDER BY cmj.chat_id, m.date ASC
+        """, (c0_ns, c1_ns)).fetchall()
+        con.close()
+
+        sent = received = words_sent = words_rec = 0
+        please = thanks = lols = double_texts = 0
+        tapbacks = collections.Counter()
+        emojis = collections.Counter()
+        cur_chat = None
+        run_me = 0
+
+        for is_me, txt, abody, assoc_type, chat_id in rows:
+            if assoc_type in TAPBACK_MAP:
+                if is_me:
+                    tapbacks[TAPBACK_MAP[assoc_type]] += 1
+                continue
+            body = (txt or "").strip() or decode_imessage_attributed_body(abody)
+            if not body:
+                continue
+            wc = len(body.split())
+            if is_me:
+                sent += 1
+                words_sent += wc
+                please += len(re.findall(r'\bplease\b|\bpls\b', body, re.I))
+                thanks += len(re.findall(r'\bthank(?:s| you)\b|\bthx\b|\bty\b', body, re.I))
+                lols += len(re.findall(r'\blol+\b|\blmao\b|\bhaha+\b', body, re.I))
+                emojis.update(EMOJI_RE.findall(body))
+                if chat_id == cur_chat:
+                    run_me += 1
+                    if run_me == 3:
+                        double_texts += 1
+                else:
+                    cur_chat = chat_id
+                    run_me = 1
+            else:
+                received += 1
+                words_rec += wc
+                cur_chat = chat_id
+                run_me = 0
+
+        out = {
+            "present": (sent + received) > 0,
+            "sent": sent,
+            "received": received,
+            "words_sent": words_sent,
+            "words_received": words_rec,
+            "please": please,
+            "thanks": thanks,
+            "lols": lols,
+            "double_texts": double_texts,
+            "top_tapback": tapbacks.most_common(1)[0][0] if tapbacks else "",
+            "tapbacks": dict(tapbacks.most_common(6)),
+            "top_emojis": [[e, c] for e, c in emojis.most_common(5)],
+        }
+    except Exception:
+        pass
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+    return out
+
+
+def mine_shell_history(home: pathlib.Path, year: int):
+    """Mine aggregate human terminal command stats (base command names only, zero arguments/secrets)."""
+    cmds = []
+    sources = []
+    # zsh extended history
+    zsh = home / ".zsh_history"
+    if zsh.exists():
+        sources.append("zsh")
+        for ln in zsh.read_bytes().decode("utf-8", "replace").splitlines():
+            m = re.match(r'^:\s*(\d+):\d+;(.*)$', ln)
+            if m:
+                try:
+                    dt = datetime.datetime.fromtimestamp(int(m.group(1))).astimezone()
+                    if dt.year != year:
+                        continue
+                except Exception:
+                    pass
+                cmds.append(m.group(2).strip())
+            elif ln.strip():
+                cmds.append(ln.strip())
+    bash = home / ".bash_history"
+    if bash.exists():
+        sources.append("bash")
+        for ln in bash.read_bytes().decode("utf-8", "replace").splitlines():
+            s = ln.strip()
+            if s and not s.startswith("#"):
+                cmds.append(s)
+    fish = home / ".local/share/fish/fish_history"
+    if fish.exists():
+        sources.append("fish")
+        cur_cmd = None
+        for ln in fish.read_bytes().decode("utf-8", "replace").splitlines():
+            if ln.startswith("- cmd: "):
+                cur_cmd = ln[7:].strip()
+            elif ln.startswith("  when: ") and cur_cmd:
+                try:
+                    dt = datetime.datetime.fromtimestamp(int(ln[8:].strip())).astimezone()
+                    if dt.year == year:
+                        cmds.append(cur_cmd)
+                except Exception:
+                    cmds.append(cur_cmd)
+                cur_cmd = None
+
+    if not cmds:
+        return {"present": False}
+
+    base_counts = collections.Counter()
+    sudo_cnt = kill_cnt = rm_rf_cnt = typo_cnt = 0
+    typos = {"gti", "sl", "cd..", "pyhton", "claue", "cdx", "grpe", "exti"}
+    for c in cmds:
+        parts = c.split()
+        if not parts:
+            continue
+        head = parts[0]
+        if head == "sudo":
+            sudo_cnt += 1
+            head = parts[1] if len(parts) > 1 else "sudo"
+        if re.match(r'^[a-zA-Z0-9._-]+$', head) and len(head) <= 24:
+            base_counts[head] += 1
+        if head in typos:
+            typo_cnt += 1
+        if re.search(r'\b(kill\s+-9|pkill|killall)\b', c):
+            kill_cnt += 1
+        if re.search(r'\brm\s+-[a-z]*r[a-z]*f|\brm\s+-[a-z]*f[a-z]*r', c):
+            rm_rf_cnt += 1
+
+    return {
+        "present": True,
+        "shells": sources,
+        "human_commands": len(cmds),
+        "top_commands": [[k, v] for k, v in base_counts.most_common(5)],
+        "sudo_count": sudo_cnt,
+        "kill_count": kill_cnt,
+        "rm_rf_count": rm_rf_cnt,
+        "typo_count": typo_cnt,
+    }
+
+
+def mine_browsers_and_screenshots(home: pathlib.Path, year: int):
+    """Extract aggregate 2026 domain visit counts (hostnames only, zero paths/titles) + screenshot counts."""
+    sys_name = platform.system()
+    chromium_dbs = []
+    safari_dbs = []
+    if sys_name == "Darwin":
+        app_sup = home / "Library/Application Support"
+        for rel in [
+            "Google/Chrome/*/History", "Arc/User Data/*/History",
+            "BraveSoftware/Brave-Browser/*/History", "Microsoft Edge/*/History",
+            "Dia/User Data/*/History",
+        ]:
+            chromium_dbs.extend(app_sup.glob(rel))
+        saf = home / "Library/Safari/History.db"
+        if saf.exists():
+            safari_dbs.append(saf)
+    elif sys_name == "Windows":
+        local_app = pathlib.Path(os.environ.get("LOCALAPPDATA") or "")
+        if local_app.exists():
+            for rel in ["Google/Chrome/User Data/*/History", "BraveSoftware/Brave-Browser/User Data/*/History", "Microsoft/Edge/User Data/*/History"]:
+                chromium_dbs.extend(local_app.glob(rel))
+    else:
+        for rel in [".config/google-chrome/*/History", ".config/chromium/*/History", ".config/BraveSoftware/Brave-Browser/*/History"]:
+            chromium_dbs.extend(home.glob(rel))
+
+    domains = collections.Counter()
+    localhost_visits = 0
+    web_ai_visits = 0
+    total_visits = 0
+    browsers_read = 0
+
+    y0_unix = int(datetime.datetime(year, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+    y1_unix = int(datetime.datetime(year + 1, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+    # Chromium epoch: 1601-01-01 microseconds
+    chr0 = (y0_unix + 11644473600) * 1_000_000
+    chr1 = (y1_unix + 11644473600) * 1_000_000
+
+    tmp_dir = tempfile.mkdtemp(prefix="omni_brw_")
+    try:
+        for idx, db in enumerate(chromium_dbs):
+            snap = pathlib.Path(tmp_dir) / f"chr_{idx}.sqlite"
+            try:
+                shutil.copy2(db, snap)
+                con = sqlite3.connect(f"file:{snap}?mode=ro", uri=True)
+                rows = con.execute("""
+                    SELECT u.url, COUNT(*)
+                    FROM visits v JOIN urls u ON u.id = v.url
+                    WHERE v.visit_time >= ? AND v.visit_time < ?
+                    GROUP BY u.url
+                """, (chr0, chr1)).fetchall()
+                con.close()
+                browsers_read += 1
+            except Exception:
+                continue
+            for url, cnt in rows:
+                try:
+                    host = (urllib.parse.urlparse(url).hostname or "").lower()
+                except Exception:
+                    continue
+                if not host:
+                    continue
+                total_visits += cnt
+                if host in ("localhost", "127.0.0.1", "0.0.0.0") or host.endswith(".local"):
+                    localhost_visits += cnt
+                else:
+                    bare = host[4:] if host.startswith("www.") else host
+                    domains[bare] += cnt
+                    if bare in WEB_AI_DOMAINS:
+                        web_ai_visits += cnt
+
+        # Safari History.db (CoreData seconds since 2001-01-01)
+        saf0 = y0_unix - 978307200
+        saf1 = y1_unix - 978307200
+        for idx, db in enumerate(safari_dbs):
+            snap = pathlib.Path(tmp_dir) / f"saf_{idx}.sqlite"
+            try:
+                shutil.copy2(db, snap)
+                con = sqlite3.connect(f"file:{snap}?mode=ro", uri=True)
+                rows = con.execute("""
+                    SELECT i.url, COUNT(*)
+                    FROM history_visits v JOIN history_items i ON i.id = v.history_item
+                    WHERE v.visit_time >= ? AND v.visit_time < ?
+                    GROUP BY i.url
+                """, (saf0, saf1)).fetchall()
+                con.close()
+                browsers_read += 1
+            except Exception:
+                continue
+            for url, cnt in rows:
+                try:
+                    host = (urllib.parse.urlparse(url).hostname or "").lower()
+                except Exception:
+                    continue
+                if not host:
+                    continue
+                total_visits += cnt
+                if host in ("localhost", "127.0.0.1", "0.0.0.0") or host.endswith(".local"):
+                    localhost_visits += cnt
+                else:
+                    bare = host[4:] if host.startswith("www.") else host
+                    domains[bare] += cnt
+                    if bare in WEB_AI_DOMAINS:
+                        web_ai_visits += cnt
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    # Local screenshot counts (filenames only, never image content)
+    screenshots = 0
+    for d in [home / "Desktop", home / "Pictures/Screenshots", home / "Screenshots", home / "Pictures"]:
+        if not d.exists():
+            continue
+        try:
+            for f in d.iterdir():
+                if f.is_file() and re.search(r'screen\s?shot|capture|cleanshot', f.name, re.I):
+                    dt = datetime.datetime.fromtimestamp(f.stat().st_mtime).astimezone()
+                    if dt.year == year:
+                        screenshots += 1
+        except Exception:
+            continue
+
+    return {
+        "present": total_visits > 0 or screenshots > 0,
+        "browsers_read": browsers_read,
+        "total_visits": total_visits,
+        "localhost_visits": localhost_visits,
+        "web_ai_visits": web_ai_visits,
+        "top_domains": [[d, c] for d, c in domains.most_common(5)],
+        "screenshots_2026": screenshots,
+    }
+
+
 def scan_git_repo(args):
     repo_str, year, author_filters, with_numstat = args
     r = pathlib.Path(repo_str)
@@ -378,10 +741,7 @@ def scan_git_repo(args):
         raw = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=15).decode("utf-8", "replace")
     except Exception:
         return out
-    cur_sha = None
-    cur_ok = False
-    cur_dt = None
-    add = dele = 0
+    cur_sha = None; cur_ok = False; cur_dt = None; add = dele = 0
     for ln in raw.splitlines():
         if ln.startswith("COMMIT|"):
             if cur_sha and cur_ok and cur_dt:
@@ -402,10 +762,8 @@ def scan_git_repo(args):
             parts = ln.split("\t", 2)
             if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
                 a, d = int(parts[0]), int(parts[1])
-                if a < 50000:
-                    add += a
-                if d < 50000:
-                    dele += d
+                if a < 50000: add += a
+                if d < 50000: dele += d
     if cur_sha and cur_ok and cur_dt:
         out[cur_sha] = (cur_dt.strftime("%Y-%m-%d"), cur_dt.hour, add, dele, r.name)
     return out
@@ -423,7 +781,6 @@ def mine_git(git_dirs, year: int, author_filters, deep: bool, workers: int):
             for d in sorted(b.iterdir()):
                 if not d.name.startswith(".") and d.is_dir() and (d / ".git").is_dir():
                     repos.append(str(d))
-
     all_shas = {}
     if repos:
         with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as ex:
@@ -432,36 +789,20 @@ def mine_git(git_dirs, year: int, author_filters, deep: bool, workers: int):
                     if sha not in all_shas:
                         all_shas[sha] = tup
 
-    by_month = collections.Counter()
-    by_hour = [0] * 24
-    repo_c = collections.Counter()
-    days = set()
+    by_month = collections.Counter(); by_hour = [0] * 24; repo_c = collections.Counter(); days = set()
     added = deleted = 0
     for d_iso, hr, a, d, rname in all_shas.values():
-        by_month[d_iso[:7]] += 1
-        by_hour[hr] += 1
-        repo_c[rname] += 1
-        days.add(datetime.date.fromisoformat(d_iso))
-        added += a
-        deleted += d
-
-    sorted_days = sorted(days)
-    best = run = 0; prev = None
+        by_month[d_iso[:7]] += 1; by_hour[hr] += 1; repo_c[rname] += 1
+        days.add(datetime.date.fromisoformat(d_iso)); added += a; deleted += d
+    sorted_days = sorted(days); best = run = 0; prev = None
     for day in sorted_days:
         run = run + 1 if prev and (day - prev).days == 1 else 1
         best = max(best, run); prev = day
-
     return {
-        "present": bool(all_shas),
-        "commits_unique": len(all_shas),
-        "active_repos": len(repo_c),
-        "active_days": len(sorted_days),
-        "longest_streak": best,
-        "lines_added": added,
-        "lines_deleted": deleted,
-        "lines_net": added - deleted,
-        "by_month": dict(sorted(by_month.items())),
-        "by_hour": by_hour,
+        "present": bool(all_shas), "commits_unique": len(all_shas), "active_repos": len(repo_c),
+        "active_days": len(sorted_days), "longest_streak": best,
+        "lines_added": added, "lines_deleted": deleted, "lines_net": added - deleted,
+        "by_month": dict(sorted(by_month.items())), "by_hour": by_hour,
     }
 
 
@@ -474,7 +815,6 @@ def mine_github(year: int):
         login
         repositories(first: 1, ownerAffiliations: OWNER) {{ totalCount }}
         contributionsCollection(from: "{year}-01-01T00:00:00Z", to: "{year}-12-31T23:59:59Z") {{
-          restrictedContributionsCount
           contributionCalendar {{
             totalContributions
             weeks {{ contributionDays {{ date contributionCount }} }}
@@ -493,23 +833,14 @@ def mine_github(year: int):
         peak = max(days, key=lambda d: d["contributionCount"]) if days else {"date": "", "contributionCount": 0}
         best = run = 0
         for d in days:
-            if d["contributionCount"] > 0:
-                run += 1; best = max(best, run)
-            else:
-                run = 0
+            if d["contributionCount"] > 0: run += 1; best = max(best, run)
+            else: run = 0
         prs_a = json.loads(subprocess.check_output(["gh", "api", f"search/issues?q=author:{login}+type:pr+created:{year}-01-01..{year}-12-31&per_page=1"], stderr=subprocess.DEVNULL, timeout=10).decode()).get("total_count", 0)
         prs_m = json.loads(subprocess.check_output(["gh", "api", f"search/issues?q=author:{login}+type:pr+is:merged+created:{year}-01-01..{year}-12-31&per_page=1"], stderr=subprocess.DEVNULL, timeout=10).decode()).get("total_count", 0)
         return {
-            "present": True,
-            "login": login,
-            "total_contributions": cal["totalContributions"],
-            "owned_repos": v["repositories"]["totalCount"],
-            "active_days": len(active),
-            "longest_streak": best,
-            "peak_day": peak,
-            "prs_authored": prs_a,
-            "prs_merged": prs_m,
-            "calendar": days,
+            "present": True, "login": login, "total_contributions": cal["totalContributions"],
+            "owned_repos": v["repositories"]["totalCount"], "active_days": len(active),
+            "longest_streak": best, "peak_day": peak, "prs_authored": prs_a, "prs_merged": prs_m, "calendar": days,
         }
     except Exception:
         return {"present": False}
@@ -538,46 +869,33 @@ def parse_web_export(path: pathlib.Path, year: int):
         texts.append(path.read_text(errors="replace"))
     prompts = []
     for raw in texts:
-        try:
-            data = json.loads(raw)
-        except Exception:
-            continue
-        if not isinstance(data, list):
-            continue
+        try: data = json.loads(raw)
+        except Exception: continue
+        if not isinstance(data, list): continue
         for item in data:
-            if not isinstance(item, dict):
-                continue
+            if not isinstance(item, dict): continue
             if isinstance(item.get("chat_messages"), list):
                 for m in item["chat_messages"]:
-                    if m.get("sender") != "human":
-                        continue
+                    if m.get("sender") != "human": continue
                     txt = m.get("text") or " ".join(x.get("text", "") for x in (m.get("content") or []) if isinstance(x, dict))
-                    try:
-                        dt = datetime.datetime.fromisoformat(str(m.get("created_at", "")).replace("Z", "+00:00")).astimezone()
-                    except Exception:
-                        continue
-                    if dt.year == year and txt.strip():
-                        prompts.append(("Claude", "web_export", dt, txt.strip()))
+                    try: dt = datetime.datetime.fromisoformat(str(m.get("created_at", "")).replace("Z", "+00:00")).astimezone()
+                    except Exception: continue
+                    if dt.year == year and txt.strip(): prompts.append(("Claude", "web_export", dt, txt.strip()))
             elif isinstance(item.get("mapping"), dict):
                 for node in item["mapping"].values():
                     m = (node or {}).get("message")
-                    if not m or (m.get("author") or {}).get("role") != "user":
-                        continue
+                    if not m or (m.get("author") or {}).get("role") != "user": continue
                     parts = (m.get("content") or {}).get("parts") or []
                     txt = " ".join(x for x in parts if isinstance(x, str)).strip()
                     ts = m.get("create_time") or item.get("create_time") or 0
                     if ts and txt:
                         dt = datetime.datetime.fromtimestamp(ts).astimezone()
-                        if dt.year == year:
-                            prompts.append(("ChatGPT", "web_export", dt, txt))
+                        if dt.year == year: prompts.append(("ChatGPT", "web_export", dt, txt))
             elif "Gemini" in str(item.get("header", "")) or str(item.get("title", "")).startswith("Prompted "):
                 title = re.sub(r'^Prompted\s+', '', str(item.get("title", ""))).strip()
-                try:
-                    dt = datetime.datetime.fromisoformat(str(item.get("time", "")).replace("Z", "+00:00")).astimezone()
-                except Exception:
-                    continue
-                if dt.year == year and title:
-                    prompts.append(("Gemini", "web_export", dt, title))
+                try: dt = datetime.datetime.fromisoformat(str(item.get("time", "")).replace("Z", "+00:00")).astimezone()
+                except Exception: continue
+                if dt.year == year and title: prompts.append(("Gemini", "web_export", dt, title))
     return prompts
 
 
@@ -588,10 +906,13 @@ def main():
     ap.add_argument("--git-dir", action="append", default=[])
     ap.add_argument("--author", action="append", default=[])
     ap.add_argument("--vault", default="")
+    ap.add_argument("--sub-monthly-usd", type=float, default=400.0, help="Monthly AI subscription spend for arbitrage calculation")
     ap.add_argument("--merge-export", action="append", default=[])
     ap.add_argument("--extra-json", type=pathlib.Path, default=None)
-    ap.add_argument("--skip-deep", action="store_true", help="Skip multi-GB JSONL & git --numstat scan")
-    ap.add_argument("--skip-github", action="store_true", help="Skip gh GraphQL lookup")
+    ap.add_argument("--skip-deep", action="store_true")
+    ap.add_argument("--skip-github", action="store_true")
+    ap.add_argument("--skip-browser", action="store_true")
+    ap.add_argument("--skip-imessage", action="store_true")
     ap.add_argument("--out", type=pathlib.Path, required=True)
     args = ap.parse_args()
 
@@ -608,6 +929,9 @@ def main():
     git_stats = mine_git(git_dirs, args.year, authors, deep=not args.skip_deep, workers=workers)
     gh = {"present": False} if args.skip_github else mine_github(args.year)
     vault = mine_vault(home, args.vault)
+    imessage = {"present": False} if args.skip_imessage else mine_imessage(home, args.year)
+    shell_hist = mine_shell_history(home, args.year)
+    browser = {"present": False} if args.skip_browser else mine_browsers_and_screenshots(home, args.year)
 
     all_prompts = claude.pop("prompts") + codex.pop("prompts") + gemini.pop("prompts") + cursor.pop("prompts") + t3.pop("prompts")
     for ep in args.merge_export:
@@ -615,26 +939,19 @@ def main():
 
     by_synth = collections.Counter(x[0] for x in all_prompts)
     by_surface = collections.Counter(x[1] for x in all_prompts)
-    by_hour = [0] * 24
-    by_dow = collections.Counter()
-    days = set()
-    words_you = please = thanks = lols = 0
-    phrases = collections.Counter()
+    by_hour = [0] * 24; by_dow = collections.Counter(); days = set()
+    words_you = please = thanks = lols = 0; phrases = collections.Counter()
 
     for _, _, dt, txt in all_prompts:
-        by_hour[dt.hour] += 1
-        by_dow[dt.strftime("%A")] += 1
-        days.add(dt.date())
+        by_hour[dt.hour] += 1; by_dow[dt.strftime("%A")] += 1; days.add(dt.date())
         words_you += len(txt.split())
         please += len(re.findall(r'\bplease\b|\bpls\b', txt, re.I))
         thanks += len(re.findall(r'\bthank(?:s| you)\b|\bthx\b|\bty\b', txt, re.I))
         lols += len(re.findall(r'\blol+\b|\blmao\b|\bhaha+\b', txt, re.I))
         low = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s']", " ", txt.lower())).strip()
-        if 3 <= len(low) <= 36:
-            phrases[low] += 1
+        if 3 <= len(low) <= 36: phrases[low] += 1
 
-    sorted_days = sorted(days)
-    best_streak = run = 0; prev = None
+    sorted_days = sorted(days); best_streak = run = 0; prev = None
     for d in sorted_days:
         run = run + 1 if prev and (d - prev).days == 1 else 1
         best_streak = max(best_streak, run); prev = d
@@ -649,25 +966,33 @@ def main():
     dawn_pct = round(100 * sum(by_hour[4:8]) / max(1, len(all_prompts))) if all_prompts else 0
     wknd_pct = round(100 * (by_dow["Saturday"] + by_dow["Sunday"]) / max(1, len(all_prompts))) if all_prompts else 0
 
-    top_cp = [[p, c] for p, c in phrases.most_common(3)]
+    # Honest API arbitrage math
+    api_total_usd = round(claude["list_api_usd"] + codex["list_api_usd"], 2)
+    annual_sub_usd = round(args.sub_monthly_usd * 12, 2)
+    arb_mult = round(api_total_usd / max(1.0, annual_sub_usd), 1)
+    cache_hit_pct = round(100 * claude["tokens_cache_read"] / max(1, claude["tokens_total"])) if claude["tokens_total"] else 0
+
+    # Human vs Agent shell leverage
+    agent_cmds = t3["turn_items"].get("command_execution", 0) or claude["tool_calls"]
+    human_cmds = shell_hist.get("human_commands", 0) if shell_hist.get("present") else 0
+    leverage_ratio = round(agent_cmds / max(1, human_cmds), 1) if (agent_cmds and human_cmds) else 0
 
     display_name = args.name or (gh.get("login") if gh.get("present") else "") or (os.environ.get("USER") or "You")
 
     summary = {
-        "v": 2,
+        "v": 3,
         "year": args.year,
         "generated_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         "name": display_name,
         "sources": {
-            "claude": claude,
-            "codex": codex,
-            "gemini": gemini,
-            "cursor": cursor,
-            "t3": t3,
+            "claude": claude, "codex": codex, "gemini": gemini, "cursor": cursor, "t3": t3,
             "git": git_stats,
             "github": {k: v for k, v in gh.items() if k != "calendar"},
             "github_calendar": gh.get("calendar", []),
             "vault": vault,
+            "imessage": imessage,
+            "shell": shell_hist,
+            "browser": browser,
             "mcp_inbox": {"present": False},
             "mcp_tasks": {"present": False},
             "fleet": [],
@@ -677,6 +1002,12 @@ def main():
             "tokens_claude_full": claude["tokens_total"],
             "tokens_claude_post_cache": claude["tokens_post_cache"],
             "tokens_codex": codex["tokens_total"],
+            "api_list_usd": api_total_usd,
+            "api_claude_usd": claude["list_api_usd"],
+            "api_codex_usd": codex["list_api_usd"],
+            "annual_sub_usd": annual_sub_usd,
+            "arbitrage_multiplier": arb_mult,
+            "cache_hit_pct": cache_hit_pct,
             "words_back_est": words_back,
             "prompts_human": len(all_prompts),
             "prompts_agent_to_agent": t3["agent_messages"],
@@ -685,6 +1016,8 @@ def main():
             "t3_threads": t3["threads_total"],
             "subagents_spawned": t3["subagents_total"],
             "shell_commands": t3["turn_items"].get("command_execution", 0),
+            "human_shell_commands": human_cmds,
+            "leverage_ratio": leverage_ratio,
             "reasoning_blocks": t3["turn_items"].get("reasoning", 0),
             "dynamic_tools": t3["turn_items"].get("dynamic_tool", 0),
             "file_edits": t3["turn_items"].get("file_change", 0),
@@ -712,9 +1045,7 @@ def main():
             "debates": vault["debates"],
             "prompt_active_days": len(sorted_days),
             "prompt_streak": best_streak,
-            "please": please,
-            "thanks": thanks,
-            "lols": lols,
+            "please": please, "thanks": thanks, "lols": lols,
         },
         "breakdowns": {
             "prompts_by_synth": dict(by_synth.most_common()),
@@ -727,22 +1058,17 @@ def main():
             "dawn_share_pct": dawn_pct,
             "weekend_share_pct": wknd_pct,
             "busiest_day": by_dow.most_common(1)[0][0] if by_dow else "",
-            "catchphrases": top_cp,
+            "catchphrases": [[p, c] for p, c in phrases.most_common(3)],
         },
         "editorial": {
             "persona": "The Fleet Builder",
             "persona_line": "You didn't just chat with AI in 2026. You wired it straight into your terminal and shipped.",
-            "one_line": f"{tokens_total/1e9:.1f}B tokens, {git_stats['commits_unique']:,} commits, and {len(all_prompts):,} prompts verified from disk.",
-            "quote_time": "",
-            "quote_text": "",
-            "quote_2_time": "",
-            "quote_2_text": "",
-            "top_tracks": [],
-            "big_ideas": [],
+            "one_line": f"{tokens_total/1e9:.1f}B tokens, ~${api_total_usd:,.0f} in API compute, and {git_stats['commits_unique']:,} commits.",
+            "quote_time": "", "quote_text": "", "quote_2_time": "", "quote_2_text": "",
+            "top_tracks": [], "big_ideas": [],
         },
     }
 
-    # Deep merge optional MCP / editorial JSON
     if args.extra_json and args.extra_json.exists():
         extra = json.loads(args.extra_json.read_text(errors="replace"))
         for section in ("sources", "totals", "breakdowns", "editorial"):

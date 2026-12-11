@@ -26,10 +26,13 @@ python3 scripts/mine.py --year 2026 --out /tmp/omni_base.json
 
 Useful optional flags:
 - `--name "FirstName"` to set the display header.
+- `--sub-monthly-usd 400` to set monthly subscription spend for the API arbitrage multiplier.
 - `--git-dir ~/code` (repeatable) if the user's repos live outside `~/Dev`, `~/Projects`, `~/code`, or `~/src`.
 - `--vault ~/Obsidian` to count a Markdown vault or second brain.
 - `--merge-export /path/to/export.zip` (repeatable) to merge official Claude, ChatGPT, or Google Takeout Gemini (`MyActivity.json`) exports.
-- `--skip-deep` for a 2-second preview pass (skips multi-GB Claude JSONL streaming and Git `--numstat`).
+- `--skip-deep`, `--skip-github`, `--skip-browser`, `--skip-imessage` to disable any individual local scanner.
+
+Note for macOS users: `scripts/mine.py` automatically checks `~/Library/Messages/chat.db` for the **Humans vs. AI** slide (strictly aggregate counts, zero contact names or text bodies). If `sources.imessage.permission_needed` is `true`, let the user know they can grant Full Disk Access to their terminal/T3 app if they want iMessage included, otherwise skip it cleanly.
 
 ### Step 2: Enrich from already-connected MCPs (Opt-in)
 

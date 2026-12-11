@@ -2,35 +2,70 @@
 set -euo pipefail
 
 # Year on Disk (yearondisk.com) one-command local runner.
-# Mines local telemetry and builds a self-contained offline 1080x1920 deck.
+# Produces all 3 deliverables from local telemetry (zero uploads):
+#   1. Standalone personal website (index.html)
+#   2. Ready-to-post 9:16 H.264/AAC video (yearondisk-<year>.mp4)
+#   3. Ready-to-post 4:5 Instagram carousel pack (instagram/*.png + caption.txt)
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 YEAR="${YEAR:-$(date +%Y)}"
 OUT_DIR="${OUT_DIR:-$PWD/yearondisk-out}"
-OPEN_DECK=1
+FROM_JSON=""
+OPEN_SITE=1
+SKIP_PACK=0
+SKIP_VIDEO=0
+FPS=24
 EXTRA_ARGS=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --year) YEAR="$2"; shift 2 ;;
     --out-dir) OUT_DIR="$2"; shift 2 ;;
-    --no-open) OPEN_DECK=0; shift ;;
+    --from-json) FROM_JSON="$2"; shift 2 ;;
+    --fps) FPS="$2"; shift 2 ;;
+    --skip-pack) SKIP_PACK=1; shift ;;
+    --skip-video) SKIP_VIDEO=1; shift ;;
+    --no-open) OPEN_SITE=0; shift ;;
     *) EXTRA_ARGS+=("$1"); shift ;;
   esac
 done
 
 mkdir -p "$OUT_DIR"
 JSON_OUT="$OUT_DIR/yearondisk-${YEAR}.json"
-HTML_OUT="$OUT_DIR/yearondisk-${YEAR}.html"
+SITE_OUT="$OUT_DIR/index.html"
+DECK_OUT="$OUT_DIR/story-deck.html"
 
-echo "Year on Disk ($YEAR): scanning local machine (zero uploads)..."
-python3 "$ROOT_DIR/scripts/mine.py" --year "$YEAR" --out "$JSON_OUT" "${EXTRA_ARGS[@]}"
-python3 "$ROOT_DIR/scripts/build_deck.py" --data "$JSON_OUT" --out "$HTML_OUT"
-echo "Done: $HTML_OUT"
+if [[ -n "$FROM_JSON" ]]; then
+  cp "$FROM_JSON" "$JSON_OUT"
+  echo "Year on Disk ($YEAR): using existing telemetry JSON ($FROM_JSON)"
+else
+  echo "Year on Disk ($YEAR): scanning local machine (zero uploads)..."
+  python3 "$ROOT_DIR/scripts/mine.py" --year "$YEAR" --out "$JSON_OUT" "${EXTRA_ARGS[@]}"
+fi
 
-if [[ "$OPEN_DECK" -eq 1 ]]; then
+python3 "$ROOT_DIR/scripts/build_site.py" --data "$JSON_OUT" --out "$SITE_OUT"
+python3 "$ROOT_DIR/scripts/build_deck.py" --data "$JSON_OUT" --out "$DECK_OUT"
+
+if [[ "$SKIP_PACK" -eq 0 ]]; then
+  PACK_ARGS=(--html "$SITE_OUT" --out-dir "$OUT_DIR" --year "$YEAR" --fps "$FPS")
+  if [[ "$SKIP_VIDEO" -eq 1 ]]; then
+    PACK_ARGS+=(--skip-video)
+  fi
+  if ! python3 "$ROOT_DIR/scripts/render_pack.py" "${PACK_ARGS[@]}"; then
+    echo "Note: headless PNG/MP4 pack skipped (Chrome or ffmpeg unavailable). Open $SITE_OUT to export directly in your browser."
+  fi
+fi
+
+echo ""
+echo "Year on Disk pack ready in: $OUT_DIR"
+echo "  Website:   $SITE_OUT"
+echo "  9:16 Deck: $DECK_OUT"
+[[ -d "$OUT_DIR/instagram" ]] && echo "  Instagram: $OUT_DIR/instagram/"
+[[ -f "$OUT_DIR/yearondisk-${YEAR}.mp4" ]] && echo "  Video MP4: $OUT_DIR/yearondisk-${YEAR}.mp4"
+
+if [[ "$OPEN_SITE" -eq 1 ]]; then
   if command -v open >/dev/null 2>&1; then
-    open "$HTML_OUT"
+    open "$SITE_OUT"
   elif command -v xdg-open >/dev/null 2>&1; then
-    xdg-open "$HTML_OUT" >/dev/null 2>&1 || true
+    xdg-open "$SITE_OUT" >/dev/null 2>&1 || true
   fi
 fi

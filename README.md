@@ -2,11 +2,12 @@
 
 A 100% local, zero-upload year-in-review generator and agent `SKILL.md` for builders who live inside AI coding agents.
 
-Instead of waiting on chat export emails or handing OAuth tokens to a third-party website, **Year on Disk** reads what is already sitting on your machine (and optionally merges read-only MCPs you already trust, like **Slashy** for email/calendar or **Sunsama** for tasks) and outputs **all three shareable formats in one run**:
+Instead of waiting on chat export emails or handing OAuth tokens to a third-party website, **Year on Disk** reads what is already sitting on your machine (and optionally merges read-only MCPs you already trust, like **Slashy** for email/calendar or **Sunsama** for tasks) and outputs **all four shareable formats in one run**:
 
 1. **A standalone personal website (`index.html`)** with an interactive 9:16 story player, live hoverable 52-week GitHub heatmap, compute ledger, thermal receipt, and a built-in Review/Redact drawer. Double-click locally or drop straight onto Cloudflare Pages/Netlify.
 2. **A ready-to-post 9:16 vertical video (`yearondisk-2026.mp4`)** rendered headless at `1080x1920` H.264/AAC with an offline procedurally synthesized synth soundtrack (plus in-browser fallback recorder).
-3. **A ready-to-post 4:5 Instagram carousel pack (`instagram/*.png`)** at `1080x1350`, complete with a 3x3 `contact-sheet.png` and copy-paste `caption.txt`.
+3. **A ready-to-post 16:9 Raycast-style widescreen video & hero share card (`yearondisk-2026-16x9.mp4` + `share-16x9.png` + `og-card.png`)** at `1920x1080` for X, YouTube, Slack, desktop wallpapers, and Open Graph link previews.
+4. **A ready-to-post 4:5 Instagram carousel pack (`instagram/*.png`)** at `1080x1350`, complete with a 3x3 `contact-sheet.png` and copy-paste `caption.txt`.
 
 ## What it mines locally (zero dependencies, Python 3.9+)
 
@@ -28,9 +29,13 @@ Instead of waiting on chat export emails or handing OAuth tokens to a third-part
 ## Quick Start
 
 ```bash
-# One-command run (mines locally + builds + opens your 1080x1920 deck)
+# One-command run (mines locally + builds website, 9:16 MP4, 16:9 Raycast MP4, and 4:5 Instagram pack)
 ./bin/yearondisk --year 2026
 ```
+
+### Run from Raycast (macOS)
+
+Open **Raycast Settings -> Extensions -> Script Commands -> Add Directories** and select the `raycast/` folder in this repo to run **Year on Disk** directly from Raycast.
 
 Or step-by-step:
 

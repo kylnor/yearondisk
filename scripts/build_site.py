@@ -22,6 +22,7 @@ SITE_TEMPLATE = r"""<!doctype html>
 <title>__TITLE__</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="description" content="Personal Year on Disk telemetry recap built 100% locally. Zero uploads, zero trackers.">
+__OG_META__
 <style>
 :root{
   --bg:#f6f4ee;
@@ -1800,7 +1801,7 @@ $('editModal').onclick = e => { if (e.target === $('editModal')) closeEdit(); };
 $('applyEditBtn').onclick = () => {
   EDIT_SCHEMA.forEach(([key, , , set]) => set($('ef_' + key).value.trim()));
   closeEdit();
-  renderSiteContent();
+renderSiteContent();
 };
 
 // Headless Deterministic Render API (used by scripts/render_pack.py for MP4 + 4:5 PNGs)
@@ -1864,6 +1865,637 @@ window.__YOD_RENDER_VIDEO_FRAME = (tSec) => {
       renderCtx.fillStyle = '#ffffff';
       renderCtx.fillRect(bx, barY, bw * fill, barH);
     }
+  }
+  return renderCanvas.toDataURL('image/jpeg', 0.92);
+};
+
+// ============================================================
+// 16:9 (1920x1080) Raycast-Style Widescreen Cinema & Share Card
+// ============================================================
+const offW1 = document.createElement('canvas'); offW1.width = 1920; offW1.height = 1080;
+const offW2 = document.createElement('canvas'); offW2.width = 1920; offW2.height = 1080;
+
+function drawRaycastBg(ctx, W, H, t, accentA = 'rgba(255,90,95,0.24)', accentB = 'rgba(124,92,255,0.22)') {
+  ctx.fillStyle = '#06070c';
+  ctx.fillRect(0, 0, W, H);
+  // Sweeping diagonal Raycast chromatic mesh bloom
+  const g1x = W * (0.78 + 0.05 * Math.sin(t * 0.5));
+  const g1y = H * (0.16 + 0.04 * Math.cos(t * 0.4));
+  const rg1 = ctx.createRadialGradient(g1x, g1y, 40, g1x, g1y, 920);
+  rg1.addColorStop(0, accentA);
+  rg1.addColorStop(0.5, 'rgba(255,159,28,0.08)');
+  rg1.addColorStop(1, 'rgba(6,7,12,0)');
+  ctx.fillStyle = rg1; ctx.fillRect(0, 0, W, H);
+
+  const g2x = W * (0.20 + 0.04 * Math.cos(t * 0.45));
+  const g2y = H * (0.85 + 0.03 * Math.sin(t * 0.35));
+  const rg2 = ctx.createRadialGradient(g2x, g2y, 40, g2x, g2y, 880);
+  rg2.addColorStop(0, accentB);
+  rg2.addColorStop(0.55, 'rgba(34,225,255,0.07)');
+  rg2.addColorStop(1, 'rgba(6,7,12,0)');
+  ctx.fillStyle = rg2; ctx.fillRect(0, 0, W, H);
+
+  // Subtle micro-dot texture
+  ctx.fillStyle = 'rgba(255,255,255,0.045)';
+  for (let x = 28; x < W; x += 36) {
+    for (let y = 28; y < H; y += 36) {
+      ctx.fillRect(x, y, 1.5, 1.5);
+    }
+  }
+}
+
+function drawKeycap(ctx, u, label, x, y, w, h = 34, dark = false) {
+  ctx.fillStyle = dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.14)';
+  u.rr(x, y, w, h, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.2;
+  u.rr(x, y, w, h, 8); ctx.stroke();
+  u.setFont(17, 700, MONO);
+  u.txt(label, x + w / 2, y + h / 2 + 6, '#eef2ff', 'center');
+}
+
+function drawEloratiMicro(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  const sc = size / 110;
+  ctx.scale(sc, sc);
+  ctx.strokeStyle = '#F4F4F2';
+  ctx.lineWidth = 7.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  // Orbital E arc (radius 43 centered at 50,50 from ~32deg to ~328deg)
+  ctx.arc(50, 50, 43, 0.56, Math.PI * 2 - 0.56, false);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(28, 50); ctx.lineTo(70, 50);
+  ctx.stroke();
+  ctx.fillStyle = '#E5482E';
+  ctx.beginPath();
+  ctx.arc(93, 50, 6.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRaycastWindow(ctx, u, sceneIdx, totalScenes, cmdText, badgeText, p) {
+  const wx = 72, wy = 56, ww = 1776, wh = 968;
+  // Deep shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.72)';
+  ctx.shadowBlur = 70;
+  ctx.shadowOffsetY = 28;
+  ctx.fillStyle = 'rgba(14,16,24,0.92)';
+  u.rr(wx, wy, ww, wh, 28); ctx.fill();
+  ctx.restore();
+
+  // Specular 1px top-bright border (Raycast / Fey signature)
+  const rim = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+  rim.addColorStop(0, 'rgba(255,255,255,0.28)');
+  rim.addColorStop(0.25, 'rgba(255,255,255,0.12)');
+  rim.addColorStop(1, 'rgba(255,255,255,0.06)');
+  ctx.strokeStyle = rim; ctx.lineWidth = 1.6;
+  u.rr(wx, wy, ww, wh, 28); ctx.stroke();
+
+  // Top command header bar
+  const topH = 74;
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(wx, wy + topH); ctx.lineTo(wx + ww, wy + topH); ctx.stroke();
+
+  // Window traffic dots + command prompt
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(wx + 34 + i * 22, wy + 37, 6.5, 0, Math.PI * 2); ctx.fill();
+  });
+  drawKeycap(ctx, u, '⌘', wx + 114, wy + 20, 34, 34);
+  u.setFont(22, 600, MONO);
+  u.txt(cmdText, wx + 162, wy + 44, '#e6ecff');
+
+  // Right header badge + scene counter
+  u.setFont(19, 700, MONO);
+  u.txt(badgeText, wx + ww - 130, wy + 44, PAL.amber, 'right');
+  drawKeycap(ctx, u, `${String(sceneIdx + 1).padStart(2, '0')}/${String(totalScenes).padStart(2, '0')}`, wx + ww - 110, wy + 20, 80, 34, true);
+
+  // Subtle active progress hairline along header divider
+  const progFrac = (sceneIdx + clamp(p, 0, 1)) / totalScenes;
+  const pg = ctx.createLinearGradient(wx, 0, wx + ww, 0);
+  pg.addColorStop(0, '#ff6363'); pg.addColorStop(0.5, PAL.amber); pg.addColorStop(1, PAL.lime);
+  ctx.fillStyle = pg;
+  ctx.fillRect(wx + 1, wy + topH - 1.5, (ww - 2) * progFrac, 3);
+
+  // Bottom Raycast/Midday status footer
+  const botY = wy + wh - 60;
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(wx, botY); ctx.lineTo(wx + ww, botY); ctx.stroke();
+
+  drawEloratiMicro(ctx, wx + 28, botY + 17, 26);
+  u.setFont(18, 600, MONO);
+  u.txt(`YEARONDISK.COM  ·  BUILT BY ELORATI  ·  100% LOCAL`, wx + 66, botY + 37, '#9aa8c7');
+
+  // Midday-style right keycap hints
+  u.setFont(17, 600, MONO);
+  u.txt(`VERIFIED THROUGH ${genDate()}`, wx + ww - 270, botY + 37, '#7c8aa8', 'right');
+  drawKeycap(ctx, u, '←', wx + ww - 246, botY + 13, 36, 34, true);
+  drawKeycap(ctx, u, '→', wx + ww - 202, botY + 13, 36, 34, true);
+  drawKeycap(ctx, u, '↵  SHARE', wx + ww - 156, botY + 13, 126, 34);
+
+  return { ix: wx + 54, iy: wy + topH + 46, iw: ww - 108, ih: botY - (wy + topH) - 92 };
+}
+
+function metallicGrad(ctx, x, y, w) {
+  const g = ctx.createLinearGradient(x, y, x + w, y);
+  g.addColorStop(0, '#ddd6ff');
+  g.addColorStop(0.45, '#ffffff');
+  g.addColorStop(1, '#ffc89a');
+  return g;
+}
+
+function glassTile(ctx, u, x, y, w, h, accentBorder = 'rgba(255,255,255,0.13)') {
+  ctx.fillStyle = 'rgba(22,25,36,0.86)';
+  u.rr(x, y, w, h, 20); ctx.fill();
+  const b = ctx.createLinearGradient(x, y, x, y + h);
+  b.addColorStop(0, accentBorder);
+  b.addColorStop(1, 'rgba(255,255,255,0.05)');
+  ctx.strokeStyle = b; ctx.lineWidth = 1.5;
+  u.rr(x, y, w, h, 20); ctx.stroke();
+}
+
+function buildWideScenes() {
+  const ghContribs = T.gh_contributions || 0;
+  const imsg = S.imessage || {};
+  const email = S.email || {};
+  const browser = S.browser || {};
+  const shell = S.shell || {};
+  const fleet = Array.isArray(S.fleet) ? S.fleet : [];
+  const topModels = (B.top_models || []).slice(0, 6);
+  const humanTotal = (imsg.sent_count || 0) + (imsg.received_count || 0) + (email.sent_count || 0) + (email.received_count || 0);
+  const ownerCmd = `yearondisk --year ${DATA.year}` + (DATA.name ? ` --user ${DATA.name.toLowerCase()}` : '');
+
+  const scenes = [
+    // 1. Cover & Overview
+    {
+      dur: 4.2,
+      draw(ctx, W, H, p, t) {
+        const u = makeCtxTools(ctx, W, H);
+        drawRaycastBg(ctx, W, H, t, 'rgba(255,90,95,0.28)', 'rgba(124,92,255,0.24)');
+        const box = drawRaycastWindow(ctx, u, 0, 7, ownerCmd, 'OVERVIEW', p);
+        const e = ease(p * 1.5);
+        const lx = box.ix, ly = box.iy + 20, lw = 700;
+
+        u.setFont(22, 700, MONO); u.txt((DATA.name ? `${DATA.name.toUpperCase()}'S ARCHETYPE` : 'YOUR ARCHETYPE'), lx, ly + 28, PAL.lime);
+        u.setFont(160, 900, SANS);
+        ctx.fillStyle = metallicGrad(ctx, lx, ly + 170, 480);
+        ctx.textAlign = 'left'; ctx.fillText(String(DATA.year), lx - 6, ly + 186);
+
+        u.setFont(58, 900, SANS);
+        const afterH = u.wrap(E.persona.toUpperCase(), lx, ly + 266, lw, 66, '#ffffff');
+        u.setFont(27, 500, SANS);
+        u.wrap(E.persona_line, lx, afterH + 14, lw, 38, '#9aa8c7');
+
+        // Keycap summary chips
+        const cy = box.iy + box.ih - 52;
+        drawKeycap(ctx, u, `⌘ ${shortNum(T.tokens_verified || 0)} TOKENS`, lx, cy, 224, 40);
+        drawKeycap(ctx, u, `⌥ ${T.arbitrage_multiplier || 0}X API`, lx + 238, cy, 166, 40);
+        drawKeycap(ctx, u, `⇧ ${T.gh_streak || T.prompt_streak || 0}D STREAK`, lx + 418, cy, 196, 40);
+
+        // Right 2x2 matte glass telemetry bento
+        const rx = box.ix + 756, rw = box.iw - 756, gap = 22;
+        const cw = (rw - gap) / 2, ch = (box.ih - gap) / 2;
+        const tiles = [
+          ['VERIFIED TOKENS', shortNum((T.tokens_verified || 0) * e), `${T.cache_hit_pct || 0}% prompt cache hit rate`, PAL.lime, 'rgba(196,255,61,0.38)'],
+          ['EST. LIST API VALUE', usd((T.api_list_usd || 0) * e), `${T.arbitrage_multiplier || 0}x vs ~${usd(T.annual_sub_usd || 4800)}/yr subs`, PAL.amber, 'rgba(255,159,28,0.38)'],
+          [ghContribs > 0 ? 'GITHUB CONTRIBS' : 'LOCAL COMMITS', fmt((ghContribs || T.git_commits || 0) * e), ghContribs > 0 ? `${fmt(T.gh_prs_merged || 0)} merged PRs · ${T.gh_streak || 0}d streak` : `${T.git_repos || 0} repos`, PAL.cyan, 'rgba(34,225,255,0.38)'],
+          [humanTotal > 0 ? 'TEXTS & EMAILS' : 'DIRECT PROMPTS', fmt((humanTotal || T.prompts_human || 0) * e), humanTotal > 0 ? `${shortNum(imsg.sent_count || 0)} texts · ${fmt(email.sent_count || 0)} emails sent` : `Peak at ${hourLabel(B.peak_hour ?? 6)}`, '#ff7ab6', 'rgba(255,61,129,0.38)'],
+        ];
+        tiles.forEach((it, idx) => {
+          const tx = rx + (idx % 2) * (cw + gap);
+          const ty = box.iy + Math.floor(idx / 2) * (ch + gap);
+          glassTile(ctx, u, tx, ty, cw, ch, it[4]);
+          u.setFont(20, 700, MONO); u.txt(it[0], tx + 32, ty + 54, '#9aa8c7');
+          u.setFont(78, 900, SANS); u.txt(it[1], tx + 32, ty + 158, it[3]);
+          u.setFont(22, 500, SANS); u.wrap(it[2], tx + 32, ty + 216, cw - 64, 32, '#c5d0ea');
+        });
+      }
+    },
+    // 2. API Arbitrage + Model Leaderboard
+    {
+      dur: 4.2,
+      draw(ctx, W, H, p, t) {
+        const u = makeCtxTools(ctx, W, H);
+        drawRaycastBg(ctx, W, H, t, 'rgba(255,159,28,0.24)', 'rgba(196,255,61,0.16)');
+        const box = drawRaycastWindow(ctx, u, 1, 7, `${ownerCmd} --compute`, 'API ARBITRAGE', p);
+        const e = ease(p * 1.45);
+        const lx = box.ix, ly = box.iy;
+
+        u.setFont(22, 700, MONO); u.txt("THE BILL YOU DIDN'T PAY", lx, ly + 30, PAL.amber);
+        u.setFont(132, 900, SANS);
+        ctx.fillStyle = metallicGrad(ctx, lx, ly + 150, 620);
+        ctx.textAlign = 'left'; ctx.fillText(usd((T.api_list_usd || 0) * e), lx - 6, ly + 162);
+        u.setFont(28, 700, SANS);
+        u.wrap(`${T.arbitrage_multiplier || 0}x return on ~${usd(T.annual_sub_usd || 4800)}/yr in flat-rate subscriptions.`, lx, ly + 216, 650, 38, PAL.lime);
+
+        // 3 stack rows on left
+        const stacks = [
+          ['CLAUDE', shortNum((T.tokens_claude_full || 0) * e), usd((T.api_claude_usd || 0) * e), PAL.amber, 'C'],
+          ['CODEX', shortNum((T.tokens_codex || 0) * e), usd((T.api_codex_usd || 0) * e), PAL.cyan, 'X'],
+          ['GEMINI / NOVA', shortNum((T.tokens_gemini || 0) * e), usd((T.api_gemini_usd || 0) * e), PAL.lime, 'G'],
+        ].filter(s => s[1] !== '0');
+        stacks.forEach((st, i) => {
+          const sy = ly + 318 + i * 124;
+          glassTile(ctx, u, lx, sy, 660, 106, 'rgba(255,255,255,0.14)');
+          drawKeycap(ctx, u, st[4], lx + 24, sy + 36, 36, 34, true);
+          u.setFont(21, 700, MONO); u.txt(st[0], lx + 78, sy + 48, st[3]);
+          u.setFont(20, 600, MONO); u.txt(`${st[2]} list API`, lx + 78, sy + 80, '#9aa8c7');
+          u.setFont(46, 900, SANS); u.txt(st[1], lx + 634, sy + 68, '#ffffff', 'right');
+        });
+
+        // Right panel: Ranked Frontier Models with keycaps
+        const rx = lx + 710, rw = box.iw - 710;
+        glassTile(ctx, u, rx, ly, rw, box.ih, 'rgba(255,255,255,0.18)');
+        u.setFont(21, 700, MONO); u.txt('FRONTIER MODEL LEADERBOARD', rx + 36, ly + 50, '#ffffff');
+        u.txt(`${shortNum(T.tokens_verified || 0)} VERIFIED`, rx + rw - 36, ly + 50, PAL.lime, 'right');
+
+        const maxM = Math.max(1, ...(topModels.map(m => m[1])));
+        const cols = [PAL.lime, PAL.amber, PAL.cyan, '#9b8aff', '#ff6384', '#5eead4'];
+        topModels.forEach((m, i) => {
+          const my = ly + 106 + i * 86;
+          drawKeycap(ctx, u, String(i + 1), rx + 36, my - 24, 32, 30, true);
+          u.setFont(23, 700, MONO); u.txt(m[0], rx + 82, my, '#eef2ff');
+          u.setFont(23, 700, MONO); u.txt(shortNum(m[1]), rx + rw - 36, my, cols[i % cols.length], 'right');
+          const barW = rw - 72;
+          ctx.fillStyle = 'rgba(255,255,255,0.08)'; u.rr(rx + 36, my + 16, barW, 18, 9); ctx.fill();
+          ctx.fillStyle = cols[i % cols.length]; u.rr(rx + 36, my + 16, Math.max(18, barW * (m[1] / maxM) * e), 18, 9); ctx.fill();
+        });
+
+        // Synth prompt share strip at bottom of right card
+        const synths = Object.entries(B.prompts_by_synth || {});
+        if (synths.length) {
+          const pcts = pctSplit(synths.map(s => s[1]));
+          const sy = ly + box.ih - 96;
+          ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(rx + 36, sy - 18); ctx.lineTo(rx + rw - 36, sy - 18); ctx.stroke();
+          const sw = (rw - 72) / synths.length;
+          synths.forEach((s, i) => {
+            const sx = rx + 36 + i * sw;
+            u.setFont(34, 900, SANS); u.txt(`${pcts[i]}%`, sx, sy + 24, cols[i % cols.length]);
+            u.setFont(18, 600, MONO); u.txt(`${s[0]} (${fmt(s[1])})`, sx, sy + 56, '#9aa8c7');
+          });
+        }
+      }
+    },
+    // 3. 24-Hour Circadian Clock
+    {
+      dur: 3.8,
+      draw(ctx, W, H, p, t) {
+        const u = makeCtxTools(ctx, W, H);
+        drawRaycastBg(ctx, W, H, t, 'rgba(255,159,28,0.28)', 'rgba(34,225,255,0.18)');
+        const box = drawRaycastWindow(ctx, u, 2, 7, `${ownerCmd} --rhythm`, 'DAILY RHYTHM', p);
+        const e = ease(p * 1.45);
+        const lx = box.ix, ly = box.iy;
+
+        u.setFont(22, 700, MONO); u.txt('PEAK SHIPPING HOUR', lx, ly + 30, PAL.amber);
+        u.setFont(156, 900, SANS);
+        ctx.fillStyle = metallicGrad(ctx, lx, ly + 170, 520);
+        ctx.textAlign = 'left'; ctx.fillText(hourLabel(B.peak_hour ?? 6), lx - 6, ly + 184);
+        u.setFont(29, 700, SANS);
+        u.wrap(`${B.dawn_share_pct || 0}% of all prompts fired between 4 AM and 8 AM.`, lx, ly + 244, 520, 40, PAL.amber);
+
+        // Two stacked left tiles
+        glassTile(ctx, u, lx, ly + 356, 520, 152, 'rgba(196,255,61,0.34)');
+        u.setFont(19, 700, MONO); u.txt('BUSIEST DAY', lx + 28, ly + 402, '#9aa8c7');
+        u.setFont(56, 900, SANS); u.txt(String(B.busiest_day || 'Sunday').toUpperCase(), lx + 28, ly + 468, PAL.lime);
+        u.setFont(20, 600, MONO); u.txt(`${B.weekend_share_pct || 0}% weekend share`, lx + 492, ly + 464, '#9aa8c7', 'right');
+
+        glassTile(ctx, u, lx, ly + 530, 520, 152, 'rgba(34,225,255,0.34)');
+        u.setFont(19, 700, MONO); u.txt('DISPATCHED FROM MOBILE', lx + 28, ly + 576, '#9aa8c7');
+        u.setFont(56, 900, SANS); u.txt(fmt((T.prompts_mobile || 0) * e), lx + 28, ly + 642, PAL.cyan);
+        u.setFont(20, 600, MONO); u.txt(`${T.prompt_streak || 0}d streak`, lx + 492, ly + 638, '#9aa8c7', 'right');
+
+        // Wide 24-hour bar chart on right
+        const rx = lx + 564, rw = box.iw - 564;
+        glassTile(ctx, u, rx, ly, rw, box.ih, 'rgba(255,159,28,0.32)');
+        u.setFont(21, 700, MONO); u.txt('24-HOUR PROMPT SPECTRUM', rx + 36, ly + 50, '#ffffff');
+        u.txt(`${fmt(T.prompts_human || 0)} DIRECT PROMPTS`, rx + rw - 36, ly + 50, PAL.amber, 'right');
+
+        const hrs = B.by_hour_prompts || Array(24).fill(0);
+        const maxH = Math.max(1, ...hrs);
+        const chartW = rw - 72, bw = chartW / 24;
+        const baseLine = ly + box.ih - 86, maxBarH = box.ih - 196;
+        hrs.forEach((v, h) => {
+          const bh = Math.max(10, (v / maxH) * maxBarH * e);
+          ctx.fillStyle = h === (B.peak_hour ?? 6) ? PAL.lime : (h >= 4 && h <= 7 ? PAL.amber : 'rgba(34,225,255,0.65)');
+          u.rr(rx + 36 + h * bw + 4, baseLine - bh, bw - 8, bh, 7); ctx.fill();
+          if (h % 2 === 0) {
+            u.setFont(18, 600, MONO);
+            const lbl = h === 0 ? '12a' : h < 12 ? `${h}a` : h === 12 ? '12p' : `${h - 12}p`;
+            u.txt(lbl, rx + 36 + h * bw + bw / 2, baseLine + 38, '#8d9bbd', 'center');
+          }
+        });
+      }
+    },
+    // 4. Full-Width 52-Week GitHub Matrix
+    {
+      dur: 4.2,
+      draw(ctx, W, H, p, t) {
+        const u = makeCtxTools(ctx, W, H);
+        drawRaycastBg(ctx, W, H, t, 'rgba(79,217,108,0.22)', 'rgba(34,225,255,0.18)');
+        const box = drawRaycastWindow(ctx, u, 3, 7, `${ownerCmd} --github`, 'SHIPPING MATRIX', p);
+        const e = ease(p * 1.45);
+        const lx = box.ix, ly = box.iy;
+
+        // Top KPI bar across full width
+        u.setFont(21, 700, MONO); u.txt('LIVE GITHUB CONTRIBUTION MATRIX', lx, ly + 26, PAL.lime);
+        u.setFont(122, 900, SANS);
+        ctx.fillStyle = metallicGrad(ctx, lx, ly + 130, 560);
+        ctx.textAlign = 'left'; ctx.fillText(fmt((ghContribs || T.git_commits || 0) * e), lx - 4, ly + 146);
+
+        const statCards = [
+          ['STREAK', `${T.gh_streak || T.git_streak || 0} DAYS`, PAL.lime],
+          ['MERGED PRS', fmt(T.gh_prs_merged || T.linked_prs || 0), PAL.cyan],
+          ['LOCAL GIT LOC', `+${shortNum(T.git_lines_added || 0)}`, PAL.amber],
+          ['PEAK DAY', `${fmt(T.gh_peak_day_count || 0)}`, '#ff7ab6'],
+        ];
+        statCards.forEach((sc, i) => {
+          const sx = lx + 610 + i * 268;
+          glassTile(ctx, u, sx, ly + 10, 248, 146, 'rgba(255,255,255,0.15)');
+          u.setFont(18, 700, MONO); u.txt(sc[0], sx + 22, ly + 52, '#9aa8c7');
+          u.setFont(48, 900, SANS); u.txt(sc[1], sx + 22, ly + 116, sc[2]);
+        });
+
+        // Full-width 52-week contribution heatmap
+        const my = ly + 190, mh = box.ih - 190;
+        glassTile(ctx, u, lx, my, box.iw, mh, 'rgba(196,255,61,0.34)');
+        u.setFont(20, 700, MONO); u.txt(`52 WEEKS · ${fmt(T.gh_active_days || 0)} ACTIVE DAYS · ${fmt(T.gh_owned_repos || 0)} OWNED REPOS`, lx + 36, my + 48, '#ffffff');
+        u.txt(`PEAK: ${T.gh_peak_day_date || 'N/A'} (${fmt(T.gh_peak_day_count || 0)} CONTRIBS)`, lx + box.iw - 36, my + 48, PAL.amber, 'right');
+
+        const cal = Array.isArray(S.github_calendar) ? S.github_calendar : [];
+        const cols = 52, gridW = box.iw - 72;
+        const step = gridW / cols, cell = step - 5;
+        const startY = my + 86;
+        const maxDay = Math.max(1, ...cal.map(d => d.contributionCount || d.count || 0));
+        for (let i = 0; i < Math.min(364, cal.length || 364); i++) {
+          const w = Math.floor(i / 7), d = i % 7;
+          const cnt = cal[i] ? (cal[i].contributionCount || cal[i].count || 0) : 0;
+          const reveal = (w / cols) <= e;
+          const ratio = cnt / Math.max(1, maxDay * 0.25);
+          ctx.fillStyle = !reveal ? 'rgba(255,255,255,0.03)' :
+            cnt === 0 ? 'rgba(255,255,255,0.07)' :
+            ratio > 2.2 ? PAL.amber : ratio > 1.0 ? PAL.lime : ratio > 0.35 ? '#4fd96c' : '#1c6b42';
+          u.rr(lx + 36 + w * step, startY + d * (cell + 10), cell, cell, 5); ctx.fill();
+        }
+        u.setFont(19, 600, MONO);
+        u.txt(`LOCAL GIT: ${fmt(T.git_commits || 0)} SHA-DEDUPED COMMITS · +${shortNum(T.git_lines_added || 0)} / -${shortNum(T.git_lines_deleted || 0)} LOC ACROSS ${fmt(T.git_repos || 0)} REPOS`, lx + 36, my + mh - 30, '#9aa8c7');
+      }
+    },
+    // 5. Humans vs. AI · Full Comms Ledger
+    {
+      dur: 4.2,
+      draw(ctx, W, H, p, t) {
+        const u = makeCtxTools(ctx, W, H);
+        drawRaycastBg(ctx, W, H, t, 'rgba(255,61,129,0.24)', 'rgba(34,225,255,0.20)');
+        const box = drawRaycastWindow(ctx, u, 4, 7, `${ownerCmd} --comms`, 'HUMANS VS. AI', p);
+        const e = ease(p * 1.45);
+        const lx = box.ix, ly = box.iy;
+        const hp = T.prompts_human || 0, a2a = T.prompts_agent_to_agent || 0;
+        const amp = (T.words_you || 0) > 0 ? Math.round((T.words_back_est || 0) / T.words_you) : 0;
+        const aiVsEmail = (email.sent_count || 0) > 0 ? (hp / email.sent_count).toFixed(1) : '0';
+
+        u.setFont(22, 700, MONO); u.txt('TEXTS, EMAILS & AI LEDGER', lx, ly + 30, '#ff6b9e');
+        u.setFont(128, 900, SANS);
+        ctx.fillStyle = metallicGrad(ctx, lx, ly + 150, 620);
+        ctx.textAlign = 'left'; ctx.fillText(fmt((humanTotal || a2a) * e), lx - 4, ly + 162);
+        u.setFont(28, 700, SANS);
+        u.wrap(
+          humanTotal > 0
+            ? `texts & emails crossed your life. You sent ${aiVsEmail}x more AI prompts than emails.`
+            : `agent-to-agent messages vs ${fmt(hp)} human prompts.`,
+          lx, ly + 220, 620, 40, '#ff85b3'
+        );
+
+        glassTile(ctx, u, lx, ly + 356, 620, 326, 'rgba(196,255,61,0.34)');
+        u.setFont(20, 700, MONO); u.txt('WORD AMPLIFICATION RATIO', lx + 32, ly + 408, '#9aa8c7');
+        u.setFont(96, 900, SANS); u.txt(`${fmt(amp * e)}x BACK`, lx + 32, ly + 516, PAL.lime);
+        u.setFont(24, 500, SANS);
+        u.wrap(`${shortNum(T.words_you || 0)} words typed into AI returned ${shortNum(T.words_back_est || 0)} words of code, reasoning, and prose.`, lx + 32, ly + 576, 556, 34, '#d1dbf2');
+
+        // Right: 3 Raycast command-style channel cards
+        const rx = lx + 670, rw = box.iw - 670, gap = 22, rh = (box.ih - gap * 2) / 3;
+        const channels = [
+          ['T', `TEXTS (IMESSAGE / SMS) · ${fmt(imsg.unique_threads || 0)} THREADS`, 'SENT', fmt((imsg.sent_count || 0) * e), 'RECEIVED', fmt((imsg.received_count || 0) * e), PAL.cyan, 'rgba(34,225,255,0.34)'],
+          ['E', `EMAILS · ${email.accounts_count || 1} ACCOUNTS`, 'SENT', fmt((email.sent_count || 0) * e), 'RECEIVED', fmt((email.received_count || 0) * e), PAL.amber, 'rgba(255,159,28,0.34)'],
+          ['A', `AI FLEET · ${browser.web_ai_visits ? ((hp / browser.web_ai_visits).toFixed(1) + 'X LOCAL VS WEB') : 'LOCAL FIRST'}`, 'PROMPTS SENT', fmt(hp * e), 'AGENT-TO-AGENT', fmt(a2a * e), PAL.lime, 'rgba(196,255,61,0.34)'],
+        ];
+        channels.forEach((c, idx) => {
+          const cy = ly + idx * (rh + gap);
+          glassTile(ctx, u, rx, cy, rw, rh, c[7]);
+          drawKeycap(ctx, u, c[0], rx + 28, cy + 26, 36, 34, true);
+          u.setFont(19, 700, MONO); u.txt(c[1], rx + 80, cy + 49, c[6]);
+          const mid = rx + rw / 2 + 12;
+          u.setFont(17, 600, MONO); u.txt(c[2], rx + 28, cy + 98, '#8d9bbd');
+          u.setFont(62, 900, SANS); u.txt(c[3], rx + 28, cy + 168, '#ffffff');
+          ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(mid - 26, cy + 78); ctx.lineTo(mid - 26, cy + rh - 24); ctx.stroke();
+          u.setFont(17, 600, MONO); u.txt(c[4], mid, cy + 98, '#8d9bbd');
+          u.setFont(62, 900, SANS); u.txt(c[5], mid, cy + 168, c[6]);
+        });
+      }
+    },
+    // 6. Shell Leverage, Fleet & Voice
+    {
+      dur: 4.0,
+      draw(ctx, W, H, p, t) {
+        const u = makeCtxTools(ctx, W, H);
+        drawRaycastBg(ctx, W, H, t, 'rgba(124,92,255,0.26)', 'rgba(34,225,255,0.20)');
+        const box = drawRaycastWindow(ctx, u, 5, 7, `${ownerCmd} --fleet`, 'FLEET & LEVERAGE', p);
+        const e = ease(p * 1.45);
+        const lx = box.ix, ly = box.iy;
+
+        u.setFont(22, 700, MONO); u.txt('AGENT-TO-HUMAN SHELL RATIO', lx, ly + 30, PAL.cyan);
+        u.setFont(148, 900, SANS);
+        ctx.fillStyle = metallicGrad(ctx, lx, ly + 160, 560);
+        ctx.textAlign = 'left'; ctx.fillText(`${((T.leverage_ratio || 0) * e).toFixed(1)}x`, lx - 6, ly + 174);
+        u.setFont(27, 700, SANS);
+        u.wrap(`${fmt(T.shell_commands || 0)} agent shell commands vs ${fmt(T.human_shell_commands || 0)} typed by hand.`, lx, ly + 230, 680, 38, PAL.cyan);
+
+        // 2x2 craft mini-cards on left
+        const mini = [
+          ['SUBAGENTS SPAWNED', fmt((T.subagents_spawned || 0) * e), PAL.lime],
+          ['MEMORY VAULT', fmt((T.vault_total_records || 0) * e), '#ffffff'],
+          ['TASKS TRACKED', T.sunsama_tasks ? `${T.sunsama_tasks}+ (${T.sunsama_hours}h)` : fmt(T.t3_threads || 0), PAL.amber],
+          ['DANGER COMMANDS', `${shell.sudo_count || 0} sudo · ${shell.rm_rf_count || 0} rm -rf`, '#ff6b9e'],
+        ];
+        mini.forEach((m, i) => {
+          const mx = lx + (i % 2) * 350, my = ly + 332 + Math.floor(i / 2) * 182;
+          glassTile(ctx, u, mx, my, 328, 160, 'rgba(255,255,255,0.14)');
+          u.setFont(18, 700, MONO); u.txt(m[0], mx + 24, my + 48, '#9aa8c7');
+          u.setFont(i === 3 ? 34 : 46, 900, SANS); u.txt(m[1], mx + 24, my + 118, m[2]);
+        });
+
+        // Right: Linked Fleet list + Caught at Dawn Quote
+        const rx = lx + 740, rw = box.iw - 740;
+        glassTile(ctx, u, rx, ly, rw, 390, 'rgba(196,255,61,0.28)');
+        u.setFont(20, 700, MONO); u.txt(`LINKED MACHINE FLEET · ${fleet.length || 1} NODES`, rx + 32, ly + 48, PAL.lime);
+        (fleet.length ? fleet.slice(0, 5) : [{ name: 'Primary Machine', role: 'Local workstation' }]).forEach((node, idx) => {
+          const fy = ly + 96 + idx * 56;
+          ctx.fillStyle = '#28c840';
+          ctx.beginPath(); ctx.arc(rx + 42, fy - 6, 6, 0, Math.PI * 2); ctx.fill();
+          u.setFont(24, 700, SANS); u.txt(node.name, rx + 64, fy, '#ffffff');
+          u.setFont(19, 600, MONO); u.txt(node.role || '', rx + rw - 32, fy, '#8d9bbd', 'right');
+        });
+
+        glassTile(ctx, u, rx, ly + 414, rw, box.ih - 414, 'rgba(255,61,129,0.34)');
+        u.setFont(19, 700, MONO); u.txt(`CAUGHT ON DISK · ${E.quote_time || 'DAWN'}`, rx + 32, ly + 462, '#ff6b9e');
+        u.setFont(38, 800, SANS); u.wrap(`"${E.quote_text || E.one_line}"`, rx + 32, ly + 526, rw - 64, 48, '#ffffff');
+        u.setFont(19, 600, MONO);
+        u.txt(`${fmt(T.please || 0)} PLEASE  ·  ${fmt(T.thanks || 0)} THANKS  ·  ${fmt(T.lols || 0)} LOLS`, rx + 32, ly + box.ih - 30, PAL.cyan);
+      }
+    },
+    // 7. Finale: Raycast Poster Share Card + Floating Angled Thermal Receipt (doubles as share-16x9.png & OG card!)
+    {
+      dur: 5.0,
+      draw(ctx, W, H, p, t) {
+        const u = makeCtxTools(ctx, W, H);
+        drawRaycastBg(ctx, W, H, t, 'rgba(255,90,95,0.28)', 'rgba(124,92,255,0.26)');
+        const box = drawRaycastWindow(ctx, u, 6, 7, ownerCmd, `${DATA.year} RECEIPT`, p);
+        const lx = box.ix, ly = box.iy;
+
+        // Left side: Poster-grade summary card
+        u.setFont(22, 700, MONO); u.txt(`${(DATA.name || 'MY').toUpperCase()}'S YEAR ON DISK · ${DATA.year}`, lx, ly + 28, PAL.lime);
+        u.setFont(76, 900, SANS);
+        ctx.fillStyle = metallicGrad(ctx, lx, ly + 110, 820);
+        ctx.textAlign = 'left';
+        const lines = E.persona.toUpperCase().split(' ');
+        const midSplit = Math.ceil(lines.length / 2);
+        ctx.fillText(lines.slice(0, midSplit).join(' '), lx, ly + 114);
+        ctx.fillText(lines.slice(midSplit).join(' '), lx, ly + 196);
+
+        // 2x2 dense high-impact stats
+        const kpis = [
+          ['VERIFIED TOKENS', shortNum(T.tokens_verified || 0), 'Claude · Codex · Gemini', PAL.lime],
+          ['EST. LIST API', usd(T.api_list_usd || 0), `${T.arbitrage_multiplier || 0}x subscription value`, PAL.amber],
+          ['GITHUB CONTRIBS', fmt(ghContribs || T.git_commits || 0), `${T.gh_streak || 0}d streak · ${fmt(T.gh_prs_merged || 0)} PRs`, PAL.cyan],
+          [humanTotal > 0 ? 'TEXTS & EMAILS' : 'SHELL LEVERAGE', humanTotal > 0 ? fmt(humanTotal) : `${T.leverage_ratio || 0}x`, humanTotal > 0 ? `${shortNum(imsg.sent_count || 0)} texts · ${fmt(email.sent_count || 0)} emails sent` : `${fmt(T.shell_commands || 0)} agent cmds`, '#ff7ab6'],
+        ];
+        kpis.forEach((k, idx) => {
+          const kx = lx + (idx % 2) * 440, ky = ly + 240 + Math.floor(idx / 2) * 168;
+          glassTile(ctx, u, kx, ky, 418, 148, 'rgba(255,255,255,0.16)');
+          u.setFont(17, 700, MONO); u.txt(k[0], kx + 24, ky + 40, '#9aa8c7');
+          u.setFont(54, 900, SANS); u.txt(k[1], kx + 24, ky + 102, k[3]);
+          u.setFont(18, 600, MONO); u.txt(k[2], kx + 24, ky + 132, '#c5d0ea');
+        });
+
+        // Mini 52-week heatmap strip under KPIs
+        const hy = ly + 586;
+        const cal = Array.isArray(S.github_calendar) ? S.github_calendar : [];
+        const step = 858 / 52, cell = step - 3.5;
+        const maxDay = Math.max(1, ...cal.map(d => d.contributionCount || d.count || 0));
+        for (let i = 0; i < Math.min(364, cal.length || 364); i++) {
+          const w = Math.floor(i / 7), d = i % 7;
+          const cnt = cal[i] ? (cal[i].contributionCount || cal[i].count || 0) : 0;
+          const ratio = cnt / Math.max(1, maxDay * 0.25);
+          ctx.fillStyle = cnt === 0 ? 'rgba(255,255,255,0.08)' :
+            ratio > 2.2 ? PAL.amber : ratio > 1.0 ? PAL.lime : ratio > 0.35 ? '#4fd96c' : '#1c6b42';
+          u.rr(lx + w * step, hy + d * (cell + 2.5), cell, cell, 2.5); ctx.fill();
+        }
+
+        // Right side: Floating slightly tilted serrated warm-paper Thermal Receipt!
+        ctx.save();
+        const rx = lx + 960, ry = ly - 10, rw = 650, rh = 696;
+        ctx.translate(rx + rw / 2, ry + rh / 2);
+        ctx.rotate(-0.022);
+        ctx.translate(-(rx + rw / 2), -(ry + rh / 2));
+
+        ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 46; ctx.shadowOffsetY = 22;
+        ctx.fillStyle = PAL.paper; ctx.fillRect(rx, ry, rw, rh);
+        ctx.shadowColor = 'transparent';
+
+        const teeth = Math.round(rw / 24), tw = rw / teeth;
+        for (let i = 0; i < teeth; i++) {
+          ctx.beginPath(); ctx.moveTo(rx + i * tw, ry); ctx.lineTo(rx + (i + 0.5) * tw, ry - 11); ctx.lineTo(rx + (i + 1) * tw, ry); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(rx + i * tw, ry + rh); ctx.lineTo(rx + (i + 0.5) * tw, ry + rh + 11); ctx.lineTo(rx + (i + 1) * tw, ry + rh); ctx.fill();
+        }
+        let y = ry + 62;
+        const pad = 40;
+        const dash = () => {
+          ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
+          ctx.beginPath(); ctx.moveTo(rx + pad, y); ctx.lineTo(rx + rw - pad, y); ctx.stroke();
+          ctx.setLineDash([]); y += 34;
+        };
+        u.setFont(34, 900, SANS); u.txt(`${(DATA.name || 'MY').toUpperCase()} ON DISK ${DATA.year}`, rx + rw / 2, y, PAL.ink, 'center'); y += 28;
+        u.setFont(16, 600, MONO); u.txt('LOCAL-FIRST TELEMETRY RECEIPT', rx + rw / 2, y, '#4a453c', 'center'); y += 24; dash();
+
+        const rRows = [
+          ['VERIFIED TOKENS', shortNum(T.tokens_verified || 0)],
+          ['EST. API VALUE', `${usd(T.api_list_usd || 0)} (${T.arbitrage_multiplier || 0}X)`],
+          ['DIRECT PROMPTS', fmt(T.prompts_human || 0)],
+          ['GITHUB CONTRIBS', `${fmt(ghContribs || T.git_commits || 0)} (${T.gh_streak || 0}D)`],
+          ['LOCAL GIT LOC', `+${shortNum(T.git_lines_added || 0)} / -${shortNum(T.git_lines_deleted || 0)}`],
+          ['SHELL LEVERAGE', `${T.leverage_ratio || 0}X AGENT`],
+          ['TEXTS OUT / IN', imsg.present ? `${shortNum(imsg.sent_count || 0)} / ${shortNum(imsg.received_count || 0)}` : fmt(T.prompts_agent_to_agent || 0)],
+          ['EMAILS (6 ACCTS)', email.present ? `${shortNum(email.sent_count || 0)} / ${shortNum(email.received_count || 0)}` : `${fmt(browser.total_visits || 0)} VISITS`],
+        ];
+        rRows.forEach(r => {
+          u.setFont(19, 600, MONO); u.txt(r[0], rx + pad, y, PAL.ink);
+          u.setFont(19, 800, MONO); u.txt(r[1], rx + rw - pad, y, PAL.ink, 'right');
+          y += 38;
+        });
+        y -= 4; dash();
+        u.setFont(15, 700, MONO); u.txt('ARCHETYPE', rx + pad, y, '#595349'); y += 32;
+        u.setFont(28, 900, SANS); u.txt(E.persona.toUpperCase(), rx + pad, y, PAL.ink); y += 36; dash();
+
+        let seed = 1337;
+        const rn = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+        for (let bx = rx + pad; bx < rx + rw - pad - 4;) {
+          const bw = 2 + Math.floor(rn() * 5);
+          ctx.fillStyle = PAL.ink; ctx.fillRect(bx, y - 8, bw, 52);
+          bx += bw + 2 + Math.floor(rn() * 4);
+        }
+        y += 66;
+        u.setFont(16, 700, MONO); u.txt('YEARONDISK.COM · ZERO UPLOADS', rx + rw / 2, y, PAL.ink, 'center');
+        ctx.restore();
+      }
+    }
+  ];
+  return scenes;
+}
+
+const WIDE_SCENES = buildWideScenes();
+
+window.__YOD_WIDE_META = () => ({
+  count: WIDE_SCENES.length,
+  totalDuration: WIDE_SCENES.reduce((a, s) => a + s.dur, 0),
+});
+
+window.__YOD_RENDER_16X9_CARD = () => {
+  document.body.classList.add('render-mode');
+  renderCanvas.width = 1920; renderCanvas.height = 1080;
+  WIDE_SCENES[WIDE_SCENES.length - 1].draw(renderCtx, 1920, 1080, 1, 0);
+  return renderCanvas.toDataURL('image/png');
+};
+
+window.__YOD_RENDER_16X9_FRAME = (tSec) => {
+  document.body.classList.add('render-mode');
+  if (renderCanvas.width !== 1920 || renderCanvas.height !== 1080) {
+    renderCanvas.width = 1920; renderCanvas.height = 1080;
+  }
+  let acc = 0, idx = WIDE_SCENES.length - 1, localT = 0;
+  for (let i = 0; i < WIDE_SCENES.length; i++) {
+    if (tSec < acc + WIDE_SCENES[i].dur || i === WIDE_SCENES.length - 1) {
+      idx = i; localT = Math.max(0, tSec - acc); break;
+    }
+    acc += WIDE_SCENES[i].dur;
+  }
+  const scene = WIDE_SCENES[idx];
+  const p = clamp(localT / scene.dur, 0, 1);
+  const xfade = 0.35;
+  if (idx > 0 && localT < xfade) {
+    WIDE_SCENES[idx - 1].draw(offW1.getContext('2d'), 1920, 1080, 1, tSec);
+    scene.draw(offW2.getContext('2d'), 1920, 1080, p, tSec);
+    renderCtx.clearRect(0, 0, 1920, 1080);
+    renderCtx.globalAlpha = 1;
+    renderCtx.drawImage(offW1, 0, 0);
+    renderCtx.globalAlpha = ease(localT / xfade);
+    renderCtx.drawImage(offW2, 0, 0);
+    renderCtx.globalAlpha = 1;
+  } else {
+    scene.draw(renderCtx, 1920, 1080, p, tSec);
   }
   return renderCanvas.toDataURL('image/jpeg', 0.92);
 };
@@ -1975,14 +2607,33 @@ def sanitize_for_site(data: dict) -> dict:
     }
 
 
-def build_site(data_path: pathlib.Path, out_path: pathlib.Path) -> pathlib.Path:
+def build_site(data_path: pathlib.Path, out_path: pathlib.Path, og_image: str = "", canonical_url: str = "") -> pathlib.Path:
     raw = json.loads(data_path.read_text(encoding="utf-8"))
     data = sanitize_for_site(raw)
     name = (data.get("name") or "").strip()
     year = data.get("year") or 2026
     title = f"{name}'s Year on Disk {year}" if name else f"Year on Disk {year}"
+    desc = (data.get("editorial") or {}).get("one_line") or f"Local-first AI year in review for {year}. Zero uploads."
+    og_lines = []
+    if canonical_url:
+        og_lines.append(f'<link rel="canonical" href="{canonical_url}">')
+        og_lines.append(f'<meta property="og:url" content="{canonical_url}">')
+    og_lines.append('<meta property="og:type" content="website">')
+    og_lines.append(f'<meta property="og:title" content="{title}">')
+    og_lines.append(f'<meta property="og:description" content="{desc}">')
+    if og_image:
+        og_lines.append(f'<meta property="og:image" content="{og_image}">')
+        og_lines.append('<meta property="og:image:width" content="1200">')
+        og_lines.append('<meta property="og:image:height" content="630">')
+        og_lines.append('<meta name="twitter:card" content="summary_large_image">')
+        og_lines.append(f'<meta name="twitter:image" content="{og_image}">')
+    else:
+        og_lines.append('<meta name="twitter:card" content="summary">')
+    og_lines.append(f'<meta name="twitter:title" content="{title}">')
+    og_lines.append(f'<meta name="twitter:description" content="{desc}">')
+    og_meta = "\n".join(og_lines)
     safe_json = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e")
-    html = SITE_TEMPLATE.replace("__TITLE__", title).replace("__DATA_JSON__", safe_json)
+    html = SITE_TEMPLATE.replace("__TITLE__", title).replace("__OG_META__", og_meta).replace("__DATA_JSON__", safe_json)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html, encoding="utf-8")
     return out_path
@@ -1992,8 +2643,10 @@ def main():
     ap = argparse.ArgumentParser(description="Build standalone personal Year on Disk website.")
     ap.add_argument("--data", required=True, help="Path to yearondisk JSON")
     ap.add_argument("--out", required=True, help="Output HTML file path (e.g. index.html)")
+    ap.add_argument("--og-image", default="", help="Optional absolute URL for og:image / twitter:image")
+    ap.add_argument("--canonical-url", default="", help="Optional canonical URL")
     args = ap.parse_args()
-    out = build_site(pathlib.Path(args.data), pathlib.Path(args.out))
+    out = build_site(pathlib.Path(args.data), pathlib.Path(args.out), og_image=args.og_image, canonical_url=args.canonical_url)
     print(f"Wrote personal microsite: {out} ({out.stat().st_size:,} bytes)")
 
 

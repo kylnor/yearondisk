@@ -251,7 +251,62 @@ def build_contact_sheet(slide_paths: list[pathlib.Path], out_path: pathlib.Path)
     return True
 
 
-def render_pack(html_path: pathlib.Path, out_dir: pathlib.Path, year: int, fps: int = 24, skip_video: bool = False):
+def build_og_card(wide_png: pathlib.Path, out_path: pathlib.Path) -> bool:
+    """Create a 1200x630 Open Graph / X summary_large_image PNG from the 1920x1080 share card."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return False
+    im = Image.open(wide_png).convert("RGB")
+    # Crop slightly vertically to exact 1200:630 (1.9048:1) from 1920x1080 (1.7778:1) centered
+    target_h = int(round(im.width / (1200 / 630)))
+    top = max(0, (im.height - target_h) // 2)
+    cropped = im.crop((0, top, im.width, top + target_h)).resize((1200, 630), Image.Resampling.LANCZOS)
+    cropped.save(out_path, format="PNG", optimize=True)
+    return True
+
+
+def encode_mp4_from_frames(cdp: MinimalCDP, js_fn: str, total_dur: float, fps: int, wav_path: pathlib.Path, mp4_path: pathlib.Path, ffmpeg: str):
+    total_frames = int(math.ceil(total_dur * fps))
+    print(f"Rendering video ({total_frames} frames @ {fps}fps, {total_dur:.1f}s) -> {mp4_path}")
+    ff = subprocess.Popen(
+        [
+            ffmpeg,
+            "-y",
+            "-loglevel", "error",
+            "-f", "image2pipe",
+            "-vcodec", "mjpeg",
+            "-framerate", str(fps),
+            "-i", "-",
+            "-i", str(wav_path),
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "20",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-shortest",
+            "-movflags", "+faststart",
+            str(mp4_path),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    assert ff.stdin is not None
+    for f in range(total_frames):
+        t_sec = f / fps
+        data_url = cdp.eval_json(f"{js_fn}({t_sec:.4f})")
+        jpg = base64.b64decode(data_url.split(",", 1)[1])
+        ff.stdin.write(jpg)
+    ff.stdin.close()
+    _, ff_err = ff.communicate(timeout=180)
+    if ff.returncode != 0:
+        raise RuntimeError(f"ffmpeg failed ({ff.returncode}): {ff_err.decode('utf-8', 'replace')}")
+    print(f"MP4 complete: {mp4_path} ({mp4_path.stat().st_size / (1024 * 1024):.2f} MB)")
+
+
+def render_pack(html_path: pathlib.Path, out_dir: pathlib.Path, year: int, fps: int = 24, skip_video: bool = False, skip_16x9: bool = False, only_16x9: bool = False):
     chrome = find_chrome()
     if not chrome:
         raise RuntimeError("No Chrome/Chromium binary found on PATH. Install Chrome/Chromium for headless PNG/MP4 rendering.")
@@ -313,65 +368,49 @@ def render_pack(html_path: pathlib.Path, out_dir: pathlib.Path, year: int, fps: 
 
         # 1. Render Instagram 4:5 (1080x1350) Carousel PNGs
         slide_paths = []
-        for idx, s in enumerate(slides):
-            data_url = cdp.eval_json(f"window.__YOD_RENDER_INSTA({idx})")
-            b64 = data_url.split(",", 1)[1]
-            out_png = insta_dir / f"{s['id']}.png"
-            out_png.write_bytes(base64.b64decode(b64))
-            slide_paths.append(out_png)
-        (insta_dir / "caption.txt").write_text(caption + "\n", encoding="utf-8")
-        sheet_ok = build_contact_sheet(slide_paths, insta_dir / "contact-sheet.png")
-        print(f"Instagram 4:5 pack: {len(slide_paths)} slides -> {insta_dir}" + (" (+ contact-sheet.png)" if sheet_ok else ""))
+        if not only_16x9:
+            for idx, s in enumerate(slides):
+                data_url = cdp.eval_json(f"window.__YOD_RENDER_INSTA({idx})")
+                b64 = data_url.split(",", 1)[1]
+                out_png = insta_dir / f"{s['id']}.png"
+                out_png.write_bytes(base64.b64decode(b64))
+                slide_paths.append(out_png)
+            (insta_dir / "caption.txt").write_text(caption + "\n", encoding="utf-8")
+            sheet_ok = build_contact_sheet(slide_paths, insta_dir / "contact-sheet.png")
+            print(f"Instagram 4:5 pack: {len(slide_paths)} slides -> {insta_dir}" + (" (+ contact-sheet.png)" if sheet_ok else ""))
 
-        # 2. Render 9:16 (1080x1920) H.264/AAC MP4 Video with synthesized synth soundtrack
+        # 2. Render 16:9 Raycast-style Hero Share Card (1920x1080) + 1200x630 OG card
+        share_16x9 = out_dir / "share-16x9.png"
+        og_card = out_dir / "og-card.png"
+        has_wide = bool(cdp.eval_json("typeof window.__YOD_RENDER_16X9_CARD === 'function'"))
+        if has_wide and not skip_16x9:
+            card_url = cdp.eval_json("window.__YOD_RENDER_16X9_CARD()")
+            share_16x9.write_bytes(base64.b64decode(card_url.split(",", 1)[1]))
+            og_ok = build_og_card(share_16x9, og_card)
+            print(f"16:9 Raycast share card: {share_16x9}" + (f" (+ {og_card})" if og_ok else ""))
+
+        # 3. Render 9:16 (1080x1920) and 16:9 (1920x1080) H.264/AAC MP4 Videos
         mp4_path = out_dir / f"yearondisk-{year}.mp4"
+        mp4_wide_path = out_dir / f"yearondisk-{year}-16x9.mp4"
         ffmpeg = shutil.which("ffmpeg")
         if skip_video or not ffmpeg:
             if not ffmpeg and not skip_video:
-                print("ffmpeg not found: skipping MP4 render (use the browser's 'Record 9:16 Video' button or install ffmpeg).")
-            return {"instagram": slide_paths, "mp4": None}
+                print("ffmpeg not found: skipping MP4 render (use the browser's 'Record Video' button or install ffmpeg).")
+            return {"instagram": slide_paths, "mp4": None, "mp4_16x9": None, "share_16x9": share_16x9 if has_wide else None}
 
-        wav_path = pathlib.Path(user_data_dir) / "synth.wav"
-        synthesize_synth_track(wav_path, total_dur)
+        if not only_16x9:
+            wav_9x16 = pathlib.Path(user_data_dir) / "synth-9x16.wav"
+            synthesize_synth_track(wav_9x16, total_dur)
+            encode_mp4_from_frames(cdp, "window.__YOD_RENDER_VIDEO_FRAME", total_dur, fps, wav_9x16, mp4_path, ffmpeg)
 
-        total_frames = int(math.ceil(total_dur * fps))
-        print(f"Rendering 9:16 video ({total_frames} frames @ {fps}fps, {total_dur:.1f}s) -> {mp4_path}")
-        ff = subprocess.Popen(
-            [
-                ffmpeg,
-                "-y",
-                "-loglevel", "error",
-                "-f", "image2pipe",
-                "-vcodec", "mjpeg",
-                "-framerate", str(fps),
-                "-i", "-",
-                "-i", str(wav_path),
-                "-c:v", "libx264",
-                "-preset", "medium",
-                "-crf", "20",
-                "-pix_fmt", "yuv420p",
-                "-c:a", "aac",
-                "-b:a", "192k",
-                "-shortest",
-                "-movflags", "+faststart",
-                str(mp4_path),
-            ],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        assert ff.stdin is not None
-        for f in range(total_frames):
-            t_sec = f / fps
-            data_url = cdp.eval_json(f"window.__YOD_RENDER_VIDEO_FRAME({t_sec:.4f})")
-            jpg = base64.b64decode(data_url.split(",", 1)[1])
-            ff.stdin.write(jpg)
-        ff.stdin.close()
-        _, ff_err = ff.communicate(timeout=120)
-        if ff.returncode != 0:
-            raise RuntimeError(f"ffmpeg failed ({ff.returncode}): {ff_err.decode('utf-8', 'replace')}")
-        print(f"MP4 complete: {mp4_path} ({mp4_path.stat().st_size / (1024 * 1024):.2f} MB)")
-        return {"instagram": slide_paths, "mp4": mp4_path}
+        if has_wide and not skip_16x9:
+            wide_meta = cdp.eval_json("window.__YOD_WIDE_META()")
+            wide_dur = float(wide_meta["totalDuration"])
+            wav_16x9 = pathlib.Path(user_data_dir) / "synth-16x9.wav"
+            synthesize_synth_track(wav_16x9, wide_dur)
+            encode_mp4_from_frames(cdp, "window.__YOD_RENDER_16X9_FRAME", wide_dur, fps, wav_16x9, mp4_wide_path, ffmpeg)
+
+        return {"instagram": slide_paths, "mp4": mp4_path, "mp4_16x9": mp4_wide_path if has_wide else None, "share_16x9": share_16x9 if has_wide else None}
     finally:
         if cdp:
             cdp.close()
@@ -390,8 +429,18 @@ def main():
     ap.add_argument("--year", type=int, default=2026)
     ap.add_argument("--fps", type=int, default=24)
     ap.add_argument("--skip-video", action="store_true")
+    ap.add_argument("--skip-16x9", action="store_true")
+    ap.add_argument("--only-16x9", action="store_true")
     args = ap.parse_args()
-    render_pack(pathlib.Path(args.html), pathlib.Path(args.out_dir), args.year, fps=args.fps, skip_video=args.skip_video)
+    render_pack(
+        pathlib.Path(args.html),
+        pathlib.Path(args.out_dir),
+        args.year,
+        fps=args.fps,
+        skip_video=args.skip_video,
+        skip_16x9=args.skip_16x9,
+        only_16x9=args.only_16x9,
+    )
 
 
 if __name__ == "__main__":

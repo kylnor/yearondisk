@@ -57,10 +57,12 @@ fi
 
 echo ""
 echo "Year on Disk pack ready in: $OUT_DIR"
-echo "  Website:   $SITE_OUT"
-echo "  9:16 Deck: $DECK_OUT"
-[[ -d "$OUT_DIR/instagram" ]] && echo "  Instagram: $OUT_DIR/instagram/"
-[[ -f "$OUT_DIR/yearondisk-${YEAR}.mp4" ]] && echo "  Video MP4: $OUT_DIR/yearondisk-${YEAR}.mp4"
+echo "  Website:     $SITE_OUT"
+echo "  9:16 Deck:   $DECK_OUT"
+[[ -d "$OUT_DIR/instagram" ]] && echo "  Instagram:   $OUT_DIR/instagram/"
+[[ -f "$OUT_DIR/yearondisk-${YEAR}.mp4" ]] && echo "  Video 9:16:  $OUT_DIR/yearondisk-${YEAR}.mp4"
+[[ -f "$OUT_DIR/yearondisk-${YEAR}-16x9.mp4" ]] && echo "  Video 16:9:  $OUT_DIR/yearondisk-${YEAR}-16x9.mp4"
+[[ -f "$OUT_DIR/share-16x9.png" ]] && echo "  Share 16:9:  $OUT_DIR/share-16x9.png"
 
 if [[ "$OPEN_SITE" -eq 1 ]]; then
   if command -v open >/dev/null 2>&1; then

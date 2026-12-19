@@ -360,9 +360,11 @@ header{
 .field input:focus{outline:none;border-color:var(--accent)}
 .modal-actions{display:flex;gap:10px;margin-top:20px}
 
-footer{padding:32px 0 calc(40px + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:0.84rem}
-.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+footer{padding:32px 0 calc(40px + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:0.84rem;border-top:1px solid var(--rule)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}
 .foot a{color:var(--ink);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.foot-elorati{display:inline-flex;align-items:center;gap:10px;text-decoration:none!important;color:var(--muted);font-weight:500}
+.foot-elorati svg{height:22px;width:auto;display:block}
 
 /* Emil Kowalski: gate all hover transitions behind fine pointer so iOS taps never stick */
 @media (hover:hover) and (pointer:fine){
@@ -588,8 +590,11 @@ footer{padding:32px 0 calc(40px + env(safe-area-inset-bottom,0px));color:var(--m
 
 <footer>
   <div class="container foot">
-    <span>Built 100% locally with <a href="https://yearondisk.com" target="_blank" rel="noopener noreferrer">yearondisk.com</a>. Zero uploads, zero trackers.</span>
-    <span id="footStamp"></span>
+    <a class="foot-elorati" href="https://elorati.com" target="_blank" rel="noopener noreferrer" aria-label="Built by Elorati">
+      <span>Built by</span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 495.1 112" aria-hidden="true"><g transform="translate(9 6)"><g fill="none" stroke="#0C0D0F" stroke-width="6.4" stroke-linecap="round"><path d="M 84.8,75.3 A 43,43 0 1,1 84.8,24.7"/><line x1="28" y1="50" x2="72" y2="50"/></g><circle cx="93" cy="50" r="5.6" fill="#D9381E"/></g><g transform="translate(127.05 97.25)"><path fill="#0C0D0F" d="M4.95 -6.6H12.76V-70.18H4.95V-76.78H64.9V-56.87H53.57V-69.63H28.16V-43.45H44.88V-50.71H52.47V-29.04H44.88V-36.3H28.16V-7.15H54.45V-21.67H65.78V0H4.95ZM75.02 -6.6H82.06V-72.27L75.02 -73.7V-79.2L96.47 -83.6V-6.6H103.51V0H75.02ZM138.38 -5.94Q144.32 -5.94 147.24 -9.57Q150.15 -13.2 150.15 -19.8V-37.62Q150.15 -44.22 147.24 -47.85Q144.32 -51.48 138.38 -51.48Q132.44 -51.48 129.53 -47.85Q126.61 -44.22 126.61 -37.62V-19.8Q126.61 -13.2 129.53 -9.57Q132.44 -5.94 138.38 -5.94ZM138.38 1.32Q132.22 1.32 127.22 -0.71Q122.21 -2.75 118.64 -6.66Q115.06 -10.56 113.08 -16.12Q111.1 -21.67 111.1 -28.71Q111.1 -35.75 113.08 -41.3Q115.06 -46.86 118.64 -50.77Q122.21 -54.67 127.22 -56.7Q132.22 -58.74 138.38 -58.74Q144.54 -58.74 149.55 -56.7Q154.55 -54.67 158.12 -50.77Q161.7 -46.86 163.68 -41.3Q165.66 -35.75 165.66 -28.71Q165.66 -21.67 163.68 -16.12Q161.7 -10.56 158.12 -6.66Q154.55 -2.75 149.55 -0.71Q144.54 1.32 138.38 1.32ZM174.57 -6.6H181.61V-47.41L174.57 -48.84V-54.34L195.8 -58.74V-48.07H196.35Q197.12 -50.16 198.33 -52.09Q199.54 -54.01 201.25 -55.49Q202.95 -56.98 205.15 -57.86Q207.35 -58.74 210.1 -58.74Q215.38 -58.74 218.41 -55.99Q221.43 -53.24 221.43 -48.4Q221.43 -44.22 219.34 -41.91Q217.25 -39.6 213.51 -39.6Q209.77 -39.6 207.79 -41.58Q205.81 -43.56 205.81 -46.42Q205.81 -47.96 206.47 -49.17Q207.13 -50.38 208.01 -50.71V-51.15Q207.57 -51.26 206.47 -51.26Q204.6 -51.26 202.73 -50.22Q200.86 -49.17 199.38 -47.58Q197.89 -45.98 196.96 -44Q196.02 -42.02 196.02 -40.04V-6.6H205.26V0H174.57ZM244.09 1.32Q235.18 1.32 230.89 -2.97Q226.6 -7.26 226.6 -14.85Q226.6 -23.21 232.71 -27.5Q238.81 -31.79 251.79 -31.79H259.6V-38.72Q259.6 -45.43 256.85 -48.89Q254.1 -52.36 247.83 -52.36Q242.99 -52.36 240.35 -50.93V-50.49Q241.45 -49.83 242.5 -48.45Q243.54 -47.08 243.54 -44.66Q243.54 -41.47 241.62 -39.44Q239.69 -37.4 235.95 -37.4Q232.76 -37.4 230.73 -39.49Q228.69 -41.58 228.69 -44.99Q228.69 -47.63 230.18 -50.11Q231.66 -52.58 234.63 -54.5Q237.6 -56.43 241.95 -57.59Q246.29 -58.74 252.01 -58.74Q263.01 -58.74 268.51 -53.73Q274.01 -48.73 274.01 -39.71V-6.49H281.05V-0.99Q279.4 0.11 276.65 0.72Q273.9 1.32 271.04 1.32Q265.54 1.32 263.12 -1.38Q260.7 -4.07 260.7 -8.25V-8.58H260.15Q259.38 -6.71 258.17 -4.95Q256.96 -3.19 255.09 -1.81Q253.22 -0.44 250.53 0.44Q247.83 1.32 244.09 1.32ZM249.7 -7.48Q254.1 -7.48 256.85 -9.57Q259.6 -11.66 259.6 -16.61V-25.85H253.33Q246.73 -25.85 243.93 -23.48Q241.12 -21.12 241.12 -16.72V-14.74Q241.12 -11 243.49 -9.24Q245.85 -7.48 249.7 -7.48ZM306.57 0.99Q300.08 0.99 297.28 -1.76Q294.47 -4.51 294.47 -10.23V-50.38H286.88V-57.42H289.3Q293.15 -57.42 294.8 -58.91Q296.45 -60.39 297.66 -63.36L301.62 -72.93H308.88V-57.42H322.08V-50.38H308.88V-6.82H322.08V-1.21Q320.32 -0.33 316.03 0.33Q311.74 0.99 306.57 0.99ZM343.75 -66.55Q339.68 -66.55 337.43 -68.86Q335.17 -71.17 335.17 -74.91V-75.46Q335.17 -79.2 337.43 -81.51Q339.68 -83.82 343.75 -83.82Q347.82 -83.82 350.08 -81.51Q352.33 -79.2 352.33 -75.46V-74.91Q352.33 -71.17 350.08 -68.86Q347.82 -66.55 343.75 -66.55ZM329.56 -6.6H336.6V-47.41L329.56 -48.84V-54.34L351.01 -58.74V-6.6H358.05V0H329.56Z"/></g></svg>
+    </a>
+    <span>Built 100% locally with <a href="https://yearondisk.com" target="_blank" rel="noopener noreferrer">yearondisk.com</a> · <span id="footStamp"></span></span>
   </div>
 </footer>
 </div>

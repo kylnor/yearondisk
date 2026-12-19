@@ -20,6 +20,8 @@ SITE_TEMPLATE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>__TITLE__</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="description" content="Personal Year on Disk telemetry recap built 100% locally. Zero uploads, zero trackers.">
 <style>
 :root{
   --bg:#f6f4ee;
@@ -1726,8 +1728,104 @@ if (!new URLSearchParams(location.search).has('render')) {
 """
 
 
+def sanitize_for_site(data: dict) -> dict:
+    """Keep only aggregate public-safe fields rendered by the personal microsite.
+    Drops top_domains, top_repos, top_pr_repos, task categories, shell args, and unused raw blobs."""
+    s = data.get("sources") or {}
+    t = data.get("totals") or {}
+    b = data.get("breakdowns") or {}
+    e = data.get("editorial") or {}
+
+    allowed_totals = (
+        "tokens_verified", "tokens_claude_full", "tokens_codex", "tokens_gemini",
+        "api_list_usd", "api_claude_usd", "api_codex_usd", "api_gemini_usd",
+        "annual_sub_usd", "arbitrage_multiplier", "cache_hit_pct",
+        "prompts_human", "prompts_agent_to_agent", "prompts_mobile",
+        "words_you", "words_back_est", "t3_threads", "subagents_spawned",
+        "shell_commands", "human_shell_commands", "leverage_ratio",
+        "file_edits", "claude_tool_calls", "dynamic_tools",
+        "git_commits", "git_repos", "git_lines_added", "git_lines_deleted", "git_lines_net",
+        "gh_contributions", "gh_owned_repos", "gh_active_days", "gh_streak",
+        "gh_peak_day_date", "gh_peak_day_count", "gh_prs_authored", "gh_prs_merged",
+        "vault_total_records", "sunsama_tasks", "sunsama_hours",
+        "prompt_streak", "please", "thanks", "lols", "linked_prs",
+        "texts_sent", "texts_received", "emails_sent", "emails_received", "email_accounts",
+    )
+    cal = [
+        {"date": d.get("date", ""), "contributionCount": d.get("contributionCount", d.get("count", 0))}
+        for d in (s.get("github_calendar") or [])
+        if isinstance(d, dict)
+    ]
+    sh = s.get("shell") or {}
+    br = s.get("browser") or {}
+    im = s.get("imessage") or {}
+    em = s.get("email") or {}
+    fl = [
+        {"name": str(n.get("name", "")), "role": str(n.get("role", "")), "status": str(n.get("status", "online"))}
+        for n in (s.get("fleet") or [])
+        if isinstance(n, dict)
+    ]
+    return {
+        "v": data.get("v", 3),
+        "year": data.get("year", 2026),
+        "generated_at": str(data.get("generated_at", ""))[:10],
+        "name": str(data.get("name", "")),
+        "totals": {k: t[k] for k in allowed_totals if k in t},
+        "sources": {
+            "github_calendar": cal,
+            "shell": {
+                "present": bool(sh.get("present")),
+                "sudo_count": sh.get("sudo_count", 0),
+                "rm_rf_count": sh.get("rm_rf_count", 0),
+                "typo_count": sh.get("typo_count", 0),
+            },
+            "browser": {
+                "present": bool(br.get("present")),
+                "browsers_read": br.get("browsers_read", 0),
+                "total_visits": br.get("total_visits", 0),
+                "localhost_visits": br.get("localhost_visits", 0),
+                "web_ai_visits": br.get("web_ai_visits", 0),
+            },
+            "imessage": {
+                "present": bool(im.get("present")),
+                "sent_count": im.get("sent_count", 0),
+                "received_count": im.get("received_count", 0),
+                "total_count": im.get("total_count", 0),
+                "unique_threads": im.get("unique_threads", 0),
+            },
+            "email": {
+                "present": bool(em.get("present")),
+                "sent_count": em.get("sent_count", 0),
+                "received_count": em.get("received_count", 0),
+                "total_count": em.get("total_count", 0),
+                "accounts_count": em.get("accounts_count", 0),
+            },
+            "fleet": fl,
+        },
+        "breakdowns": {
+            "prompts_by_synth": b.get("prompts_by_synth", {}),
+            "by_hour_prompts": b.get("by_hour_prompts", []),
+            "peak_hour": b.get("peak_hour", 9),
+            "dawn_share_pct": b.get("dawn_share_pct", 0),
+            "weekend_share_pct": b.get("weekend_share_pct", 0),
+            "busiest_day": b.get("busiest_day", ""),
+            "catchphrases": (b.get("catchphrases") or [])[:5],
+            "top_models": (b.get("top_models") or [])[:8],
+        },
+        "editorial": {
+            "persona": e.get("persona", ""),
+            "persona_line": e.get("persona_line", ""),
+            "one_line": e.get("one_line", ""),
+            "quote_time": e.get("quote_time") or e.get("dawn_quote_time") or "",
+            "quote_text": e.get("quote_text") or e.get("dawn_quote_text") or "",
+            "big_ideas": (e.get("big_ideas") or [])[:5],
+        },
+    }
+
+
 def build_site(data_path: pathlib.Path, out_path: pathlib.Path) -> pathlib.Path:
-    data = json.loads(data_path.read_text(encoding="utf-8"))
+    raw = json.loads(data_path.read_text(encoding="utf-8"))
+    data = sanitize_for_site(raw)
     name = (data.get("name") or "").strip()
     year = data.get("year") or 2026
     title = f"{name}'s Year on Disk {year}" if name else f"Year on Disk {year}"

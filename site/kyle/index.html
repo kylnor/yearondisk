@@ -1,0 +1,1711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kyle's Year on Disk 2026</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="description" content="Personal Year on Disk telemetry recap built 100% locally. Zero uploads, zero trackers.">
+<style>
+:root{
+  --bg:#f6f4ee;
+  --surface:#ffffff;
+  --surface-tint:#eeebe2;
+  --ink:#0e1118;
+  --muted:#52596b;
+  --rule:rgba(14,17,24,.12);
+  --accent:#d95d00;
+  --accent-hover:#b84d00;
+  --stage:#07090f;
+  --stage-panel:#101524;
+  --lime:#c4ff3d;
+  --amber:#ff9f1c;
+  --cyan:#22e1ff;
+  --rose:#ff3d81;
+  --sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,'SFMono-Regular','JetBrains Mono',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.55;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;transition:transform 140ms ease,background-color 140ms ease,border-color 140ms ease,color 140ms ease}
+button:active{transform:scale(.98)}
+.container{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* Render-only headless mode (for MP4 video & 4:5 Instagram PNG export) */
+body.render-mode{background:#06080f;overflow:hidden}
+body.render-mode .site-shell{display:none!important}
+#renderHost{display:none;position:fixed;inset:0;background:#06080f;align-items:center;justify-content:center}
+body.render-mode #renderHost{display:flex}
+#renderCanvas{display:block}
+
+/* Sticky top bar */
+header{
+  position:sticky;top:0;z-index:30;
+  background:rgba(246,244,238,.92);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--rule);
+}
+.nav{height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;letter-spacing:-.025em}
+.brand-dot{width:18px;height:18px;border-radius:4px;background:var(--ink);position:relative;flex-shrink:0}
+.brand-dot::after{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--lime)}
+.brand-sub{font-family:var(--mono);font-size:0.78rem;color:var(--muted);font-weight:600}
+.nav-links{display:flex;align-items:center;gap:20px;font-size:0.875rem;color:var(--muted)}
+.nav-links a:hover{color:var(--ink)}
+.nav-edit{
+  background:var(--surface);border:1px solid var(--rule);color:var(--ink);
+  font-size:0.82rem;font-weight:650;padding:6px 12px;border-radius:8px;
+}
+.nav-edit:hover{border-color:var(--ink)}
+
+/* Hero split */
+.hero{padding:44px 0 40px;border-bottom:1px solid var(--rule)}
+.hero-grid{display:grid;grid-template-columns:1.08fr 0.92fr;gap:36px;align-items:center}
+.kicker{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--mono);font-size:0.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:14px;
+}
+.kicker-pill{
+  background:rgba(217,93,0,.1);border:1px solid rgba(217,93,0,.22);
+  padding:4px 10px;border-radius:99px;
+}
+.hero h1{
+  font-size:clamp(2.45rem,4.9vw,3.85rem);
+  font-weight:860;line-height:0.98;letter-spacing:-0.04em;
+  margin-bottom:16px;
+}
+.hero-lead{color:var(--muted);font-size:1.05rem;max-width:48ch;margin-bottom:24px}
+
+/* Deliverable Switcher (Todoist-inspired segmented switch) */
+.switcher{
+  display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--surface-tint);
+  padding:4px;border-radius:11px;border:1px solid var(--rule);margin-bottom:20px;
+}
+.switcher button{
+  border:0;background:transparent;color:var(--muted);
+  font-size:0.84rem;font-weight:650;padding:7px 14px;border-radius:8px;
+}
+.switcher button[aria-selected="true"]{
+  background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(14,17,24,.1);
+}
+
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.btn-primary{
+  background:var(--ink);color:#fff;border:1px solid var(--ink);
+  font-size:0.88rem;font-weight:700;padding:11px 18px;border-radius:10px;
+}
+.btn-primary:hover{background:#232838}
+.btn-accent{
+  background:var(--accent);color:#fff;border:1px solid var(--accent);
+  font-size:0.88rem;font-weight:700;padding:11px 18px;border-radius:10px;
+}
+.btn-accent:hover{background:var(--accent-hover)}
+.btn-ghost{
+  background:var(--surface);color:var(--ink);border:1px solid var(--rule);
+  font-size:0.88rem;font-weight:650;padding:11px 16px;border-radius:10px;
+}
+.btn-ghost:hover{border-color:var(--ink)}
+
+.provenance{
+  font-family:var(--mono);font-size:0.78rem;color:var(--muted);
+  display:flex;flex-wrap:wrap;gap:12px;align-items:center;
+}
+.provenance strong{color:var(--ink)}
+
+/* Interactive Stage Card (Right column of hero) */
+.stage-card{
+  background:var(--stage);border-radius:20px;padding:18px;
+  box-shadow:0 24px 64px rgba(14,17,24,.18);
+  border:1px solid rgba(14,17,24,.22);
+  color:#f2f6ff;
+}
+.stage-frame{
+  position:relative;margin:0 auto;overflow:hidden;border-radius:14px;
+  background:#06080f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);
+}
+.stage-frame.mode-story{width:min(100%,310px);aspect-ratio:9/16}
+.stage-frame.mode-insta{width:min(100%,360px);aspect-ratio:4/5}
+.stage-frame.mode-receipt{width:min(100%,340px);aspect-ratio:4/5}
+.stage-frame canvas{width:100%;height:100%;display:block;cursor:pointer}
+.stage-prog{
+  position:absolute;left:10px;right:10px;top:10px;display:flex;gap:4px;z-index:3;
+}
+.stage-prog i{flex:1;height:3.5px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;cursor:pointer}
+.stage-prog i b{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+.stage-rec{
+  position:absolute;top:22px;right:12px;z-index:4;
+  background:rgba(6,8,15,.82);color:var(--rose);border:1px solid rgba(255,61,129,.55);
+  font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;
+}
+.hide{display:none!important}
+.stage-bar{
+  margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+}
+.stage-bar-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.stage-btn{
+  background:rgba(255,255,255,.08);color:#f2f6ff;border:1px solid rgba(255,255,255,.16);
+  font-size:0.78rem;font-weight:650;padding:6px 11px;border-radius:8px;
+}
+.stage-btn:hover{border-color:var(--amber);color:var(--amber)}
+.stage-btn.on{background:var(--lime);color:#08090e;border-color:var(--lime)}
+.stage-btn.warm{background:var(--amber);color:#08090e;border-color:var(--amber)}
+.stage-counter{font-family:var(--mono);font-size:0.76rem;color:#91a0c2}
+
+/* Amplitude 4-card top-line KPI Strip */
+.section{padding:52px 0;border-bottom:1px solid var(--rule)}
+.section:last-of-type{border-bottom:0}
+.sec-head{margin-bottom:24px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.sec-eyebrow{font-family:var(--mono);font-size:0.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.sec-title{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:820;letter-spacing:-.03em;line-height:1.1}
+.sec-sub{color:var(--muted);font-size:0.94rem;max-width:56ch}
+
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi-card{
+  background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:20px 20px 18px;
+}
+.kpi-val{font-size:clamp(1.75rem,2.7vw,2.35rem);font-weight:860;letter-spacing:-.035em;line-height:1.05}
+.kpi-val.c-ink{color:var(--ink)}
+.kpi-val.c-amber{color:#c95700}
+.kpi-val.c-teal{color:#0b7a6b}
+.kpi-val.c-blue{color:#1d4ed8}
+.kpi-label{font-size:0.86rem;font-weight:700;margin-top:6px}
+.kpi-note{font-family:var(--mono);font-size:0.75rem;color:var(--muted);margin-top:4px}
+
+/* Amplitude Paired Split: Giant Hero Stat + Ranked Table */
+.pair-grid{display:grid;grid-template-columns:0.9fr 1.1fr;gap:18px}
+.rhythm-grid{display:grid;grid-template-columns:1.45fr 0.95fr;gap:18px}
+.panel{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:24px;min-width:0}
+.panel.dark{background:var(--stage);color:#f2f6ff;border-color:rgba(255,255,255,.1)}
+.panel h3{font-size:1.02rem;font-weight:780;letter-spacing:-.015em;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panel h3 span{font-family:var(--mono);font-size:0.76rem;font-weight:600;color:var(--muted)}
+.panel.dark h3 span{color:#91a0c2}
+.big-hero-num{font-size:clamp(2.6rem,4.5vw,3.9rem);font-weight:880;letter-spacing:-.04em;line-height:1}
+.big-hero-sub{color:var(--muted);font-size:0.92rem;margin-top:10px}
+.panel.dark .big-hero-sub{color:#9db0d8}
+
+.meter-wrap{margin-top:20px}
+.meter-head{display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.78rem;margin-bottom:6px}
+.meter-track{height:10px;border-radius:99px;background:rgba(14,17,24,.09);overflow:hidden}
+.panel.dark .meter-track{background:rgba(255,255,255,.12)}
+.meter-fill{height:100%;border-radius:99px;background:var(--accent)}
+.panel.dark .meter-fill{background:var(--lime)}
+
+.rank-list{display:flex;flex-direction:column;gap:12px}
+.rank-row{display:flex;flex-direction:column;gap:5px}
+.rank-meta{display:flex;justify-content:space-between;align-items:baseline;font-size:0.88rem;gap:12px}
+.rank-name{font-family:var(--mono);font-weight:650;font-size:0.84rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-val{font-family:var(--mono);font-size:0.82rem;color:var(--muted);flex-shrink:0}
+.rank-bar{height:8px;border-radius:99px;background:var(--surface-tint);overflow:hidden}
+.rank-fill{height:100%;border-radius:99px}
+
+/* Synth split pills */
+.synth-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+.synth-box{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
+.synth-box b{display:block;font-size:1.15rem;font-weight:820;letter-spacing:-.02em}
+.synth-box small{font-family:var(--mono);font-size:0.72rem;color:var(--muted)}
+
+/* Interactive 52-week GitHub Heatmap */
+.heatmap-wrap{overflow-x:auto;padding-bottom:6px}
+.heatmap-grid{
+  display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;
+  gap:3px;width:max-content;
+}
+.hm-cell{width:12px;height:12px;border-radius:2.5px;background:rgba(14,17,24,.07);transition:transform 90ms ease}
+.hm-cell:hover{transform:scale(1.35);outline:1.5px solid var(--ink)}
+.hm-l1{background:#9be9a8}.hm-l2{background:#40c463}.hm-l3{background:#216e39}.hm-l4{background:#d95d00}
+.hm-status{
+  margin-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:0.78rem;color:var(--muted);
+}
+.hm-legend{display:flex;align-items:center;gap:4px}
+.hm-legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+
+/* 24-hour prompt clock */
+.clock-bars{
+  display:grid;grid-template-columns:repeat(24,1fr);gap:4px;align-items:end;height:150px;
+  padding:12px 6px 4px;border-bottom:1px solid var(--rule);
+}
+.clock-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.clock-bar{width:100%;border-radius:4px 4px 1px 1px;background:#3b82f6;min-height:4px;transition:opacity 120ms ease}
+.clock-bar.dawn{background:var(--accent)}
+.clock-bar.peak{background:var(--ink)}
+.clock-labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.72rem;color:var(--muted);margin-top:6px}
+
+/* 3-col bento for Machine, Browser, Fleet/Vault */
+.bento-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.stat-mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat-mini{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:12px}
+.stat-mini b{display:block;font-size:1.2rem;font-weight:820;letter-spacing:-.02em}
+.stat-mini small{font-family:var(--mono);font-size:0.72rem;color:var(--muted)}
+.fleet-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.fleet-item{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  background:var(--bg);border:1px solid var(--rule);border-radius:9px;padding:9px 12px;font-size:0.84rem;
+}
+.fleet-name{font-weight:700;display:flex;align-items:center;gap:8px}
+.fleet-dot{width:8px;height:8px;border-radius:50%;background:#16a34a;flex-shrink:0}
+.fleet-role{font-family:var(--mono);font-size:0.74rem;color:var(--muted)}
+
+/* Instagram 4:5 Carousel Gallery Strip */
+.insta-strip{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+}
+.insta-thumb{
+  background:var(--stage);border-radius:14px;padding:10px;border:1px solid var(--rule);
+  display:flex;flex-direction:column;gap:8px;
+}
+.insta-thumb canvas{width:100%;aspect-ratio:4/5;border-radius:8px;display:block;cursor:pointer}
+.insta-thumb-bar{display:flex;justify-content:space-between;align-items:center;padding:0 2px}
+.insta-thumb-label{font-family:var(--mono);font-size:0.74rem;color:#c8d3ee}
+.insta-thumb-dl{
+  background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18);
+  font-family:var(--mono);font-size:0.7rem;padding:4px 8px;border-radius:6px;
+}
+.insta-thumb-dl:hover{border-color:var(--lime);color:var(--lime)}
+
+/* Quotes & Big Ideas */
+.voice-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.quote-box{
+  background:var(--stage);color:#f2f6ff;border-radius:16px;padding:24px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:14px;
+}
+.quote-time{font-family:var(--mono);font-size:0.76rem;color:var(--amber);letter-spacing:.06em}
+.quote-text{font-size:1.35rem;font-weight:780;line-height:1.25;letter-spacing:-.02em}
+.idea-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.idea-row{
+  display:flex;gap:12px;align-items:flex-start;padding:12px 14px;
+  background:var(--bg);border:1px solid var(--rule);border-radius:10px;font-size:0.9rem;font-weight:600;
+}
+.idea-num{font-family:var(--mono);font-size:0.78rem;font-weight:800;color:var(--accent);padding-top:2px}
+
+/* Caption Box */
+.caption-box{
+  margin-top:18px;background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px;
+}
+.caption-box pre{
+  white-space:pre-wrap;font-family:var(--mono);font-size:0.82rem;color:var(--ink);
+  line-height:1.55;margin-top:10px;background:var(--bg);padding:14px;border-radius:10px;border:1px solid var(--rule);
+}
+
+/* Edit/Redact Modal */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:50;background:rgba(14,17,24,.72);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.modal-card{
+  background:var(--surface);border:1px solid var(--rule);border-radius:18px;
+  width:min(100%,560px);max-height:760px;overflow-y:auto;padding:26px;
+  box-shadow:0 28px 80px rgba(0,0,0,.35);
+}
+.modal-card h2{font-size:1.35rem;font-weight:820;letter-spacing:-.025em;margin-bottom:6px}
+.modal-card p{font-size:0.88rem;color:var(--muted);margin-bottom:18px}
+.field{margin-bottom:14px}
+.field label{display:block;font-family:var(--mono);font-size:0.75rem;color:var(--muted);margin-bottom:5px}
+.field input{
+  width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--rule);
+  background:var(--bg);color:var(--ink);font:inherit;font-size:0.92rem;
+}
+.field input:focus{outline:none;border-color:var(--accent)}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+
+footer{padding:36px 0 48px;color:var(--muted);font-size:0.84rem}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.foot a{color:var(--ink);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+
+@media (max-width:920px){
+  .hero-grid,.pair-grid,.rhythm-grid,.bento-3,.voice-grid,.insta-strip{grid-template-columns:1fr}
+  .kpi-strip{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:560px){
+  .nav-links{display:none}
+  .kpi-strip{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="renderHost"><canvas id="renderCanvas" width="1080" height="1920"></canvas></div>
+
+<div class="site-shell">
+<header>
+  <div class="container nav">
+    <a class="brand" href="#top">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span id="navBrand">Year on Disk</span>
+      <span class="brand-sub" id="navYear">2026</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#numbers">Numbers</a>
+      <a href="#rhythm">Rhythm</a>
+      <a href="#machine">Machine</a>
+      <a href="#instagram">Instagram 4:5</a>
+      <button class="nav-edit" id="openEditBtn">Edit / Redact</button>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="kicker">
+          <span class="kicker-pill" id="heroBadge">YEAR ON DISK · 2026</span>
+          <span id="heroOwner">LOCAL TELEMETRY</span>
+        </div>
+        <h1 id="heroTitle">The Fleet Builder</h1>
+        <p class="hero-lead" id="heroLead"></p>
+
+        <div class="switcher" role="tablist" aria-label="Preview format">
+          <button role="tab" aria-selected="true" data-mode="story">9:16 Story</button>
+          <button role="tab" aria-selected="false" data-mode="insta">4:5 Instagram</button>
+          <button role="tab" aria-selected="false" data-mode="receipt">Thermal Receipt</button>
+        </div>
+
+        <div class="hero-actions">
+          <button class="btn-accent" id="dlCurrentPng">Download PNG</button>
+          <button class="btn-primary" id="recordFullBtn">Record 9:16 Video</button>
+          <a class="btn-ghost" href="#instagram">All 4:5 Slides</a>
+        </div>
+
+        <div class="provenance" id="provenanceLine"></div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-frame mode-story" id="stageFrame">
+          <div class="stage-prog" id="stageProg"></div>
+          <div class="stage-rec hide" id="stageRec">REC</div>
+          <canvas id="stageCanvas" width="1080" height="1920"></canvas>
+        </div>
+        <div class="stage-bar">
+          <div class="stage-bar-group">
+            <button class="stage-btn" id="prevBtn">Prev</button>
+            <button class="stage-btn" id="nextBtn">Next</button>
+            <button class="stage-btn" id="pauseBtn">Pause</button>
+            <button class="stage-btn" id="soundBtn">Sound: Off</button>
+          </div>
+          <span class="stage-counter" id="stageCounter">01 / 09</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="numbers">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-eyebrow">Year at a glance</div>
+          <h2 class="sec-title">Verified on disk</h2>
+        </div>
+        <p class="sec-sub">Every figure below was mined locally from session logs, Git commits, and connected read-only CLI tools. Zero cloud uploads.</p>
+      </div>
+      <div class="kpi-strip" id="kpiStrip"></div>
+
+      <div class="pair-grid" style="margin-top:20px">
+        <div class="panel dark" id="computeHeroPanel"></div>
+        <div class="panel" id="modelsTablePanel"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="rhythm">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-eyebrow">Cadence &amp; Shipping</div>
+          <h2 class="sec-title">When the work happened</h2>
+        </div>
+        <p class="sec-sub" id="rhythmSub"></p>
+      </div>
+      <div class="rhythm-grid">
+        <div class="panel" id="heatmapPanel"></div>
+        <div class="panel" id="clockPanel"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="machine">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-eyebrow">Machine &amp; Craft</div>
+          <h2 class="sec-title">Shell leverage, browser, and fleet</h2>
+        </div>
+      </div>
+      <div class="bento-3" id="machineGrid"></div>
+      <div class="voice-grid" style="margin-top:18px" id="voiceGrid"></div>
+    </div>
+  </section>
+
+  <section class="section" id="instagram">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-eyebrow">Instagram Carousel · 1080x1350 (4:5)</div>
+          <h2 class="sec-title">Ready-to-post slide pack</h2>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn-primary" id="dlAllInstaBtn">Download all 4:5 PNGs</button>
+          <button class="btn-ghost" id="copyCaptionBtn">Copy caption</button>
+        </div>
+      </div>
+      <div class="insta-strip" id="instaStrip"></div>
+      <div class="caption-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <strong style="font-size:0.9rem">Ready-to-paste Instagram / X / LinkedIn caption</strong>
+          <span id="copyCaptionMsg" style="font-family:var(--mono);font-size:0.76rem;color:var(--accent)"></span>
+        </div>
+        <pre id="captionPre"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container foot">
+    <span>Built 100% locally with <a href="https://yearondisk.com" target="_blank" rel="noopener noreferrer">yearondisk.com</a>. Zero uploads, zero trackers.</span>
+    <span id="footStamp"></span>
+  </div>
+</footer>
+</div>
+
+<div class="modal-backdrop hide" id="editModal">
+  <div class="modal-card">
+    <h2>Review &amp; redact before sharing</h2>
+    <p>Edit or blank any line below. Changes immediately update this website, the 9:16 Story player, and every 4:5 Instagram slide. Nothing leaves your browser.</p>
+    <div id="editFields"></div>
+    <div class="modal-actions">
+      <button class="btn-accent" id="applyEditBtn">Apply changes</button>
+      <button class="btn-ghost" id="closeEditBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"v": 2, "year": 2026, "generated_at": "2026-12-11", "name": "Kyle", "totals": {"tokens_verified": 103653328964, "tokens_claude_full": 72031136008, "tokens_codex": 20666464012, "tokens_gemini": 10955728944, "api_list_usd": 165312.78, "api_claude_usd": 146089.69, "api_codex_usd": 13435.5, "api_gemini_usd": 5787.59, "annual_sub_usd": 4800.0, "arbitrage_multiplier": 34.4, "cache_hit_pct": 93, "prompts_human": 18213, "prompts_agent_to_agent": 21522, "prompts_mobile": 2422, "words_you": 984388, "words_back_est": 295408217, "t3_threads": 8090, "subagents_spawned": 6840, "shell_commands": 320184, "human_shell_commands": 1516, "leverage_ratio": 211.2, "file_edits": 25749, "claude_tool_calls": 399568, "dynamic_tools": 94392, "git_commits": 13630, "git_repos": 218, "git_lines_added": 12322196, "git_lines_deleted": 4407759, "git_lines_net": 7914437, "gh_contributions": 25137, "gh_owned_repos": 296, "gh_active_days": 336, "gh_streak": 190, "gh_peak_day_date": "2026-11-01", "gh_peak_day_count": 1196, "gh_prs_authored": 2093, "gh_prs_merged": 1938, "vault_total_records": 22848, "sunsama_tasks": 475, "sunsama_hours": 413.4, "prompt_streak": 116, "please": 2313, "thanks": 563, "lols": 966, "linked_prs": 104, "texts_sent": 51446, "texts_received": 87068, "emails_sent": 5016, "emails_received": 133981, "email_accounts": 6}, "sources": {"github_calendar": [{"date": "2026-01-01", "contributionCount": 19}, {"date": "2026-01-02", "contributionCount": 6}, {"date": "2026-01-03", "contributionCount": 15}, {"date": "2026-01-04", "contributionCount": 14}, {"date": "2026-01-05", "contributionCount": 1}, {"date": "2026-01-06", "contributionCount": 23}, {"date": "2026-01-07", "contributionCount": 18}, {"date": "2026-01-08", "contributionCount": 6}, {"date": "2026-01-09", "contributionCount": 26}, {"date": "2026-01-10", "contributionCount": 8}, {"date": "2026-01-11", "contributionCount": 65}, {"date": "2026-01-12", "contributionCount": 10}, {"date": "2026-01-13", "contributionCount": 11}, {"date": "2026-01-14", "contributionCount": 11}, {"date": "2026-01-15", "contributionCount": 38}, {"date": "2026-01-16", "contributionCount": 9}, {"date": "2026-01-17", "contributionCount": 1}, {"date": "2026-01-18", "contributionCount": 2}, {"date": "2026-01-19", "contributionCount": 0}, {"date": "2026-01-20", "contributionCount": 0}, {"date": "2026-01-21", "contributionCount": 6}, {"date": "2026-01-22", "contributionCount": 24}, {"date": "2026-01-23", "contributionCount": 41}, {"date": "2026-01-24", "contributionCount": 8}, {"date": "2026-01-25", "contributionCount": 18}, {"date": "2026-01-26", "contributionCount": 14}, {"date": "2026-01-27", "contributionCount": 3}, {"date": "2026-01-28", "contributionCount": 0}, {"date": "2026-01-29", "contributionCount": 42}, {"date": "2026-01-30", "contributionCount": 15}, {"date": "2026-01-31", "contributionCount": 0}, {"date": "2026-02-01", "contributionCount": 0}, {"date": "2026-02-02", "contributionCount": 1}, {"date": "2026-02-03", "contributionCount": 24}, {"date": "2026-02-04", "contributionCount": 1}, {"date": "2026-02-05", "contributionCount": 2}, {"date": "2026-02-06", "contributionCount": 28}, {"date": "2026-02-07", "contributionCount": 3}, {"date": "2026-02-08", "contributionCount": 0}, {"date": "2026-02-09", "contributionCount": 4}, {"date": "2026-02-10", "contributionCount": 24}, {"date": "2026-02-11", "contributionCount": 23}, {"date": "2026-02-12", "contributionCount": 1}, {"date": "2026-02-13", "contributionCount": 3}, {"date": "2026-02-14", "contributionCount": 15}, {"date": "2026-02-15", "contributionCount": 7}, {"date": "2026-02-16", "contributionCount": 36}, {"date": "2026-02-17", "contributionCount": 24}, {"date": "2026-02-18", "contributionCount": 7}, {"date": "2026-02-19", "contributionCount": 11}, {"date": "2026-02-20", "contributionCount": 27}, {"date": "2026-02-21", "contributionCount": 37}, {"date": "2026-02-22", "contributionCount": 41}, {"date": "2026-02-23", "contributionCount": 19}, {"date": "2026-02-24", "contributionCount": 29}, {"date": "2026-02-25", "contributionCount": 12}, {"date": "2026-02-26", "contributionCount": 17}, {"date": "2026-02-27", "contributionCount": 79}, {"date": "2026-02-28", "contributionCount": 30}, {"date": "2026-03-01", "contributionCount": 34}, {"date": "2026-03-02", "contributionCount": 24}, {"date": "2026-03-03", "contributionCount": 15}, {"date": "2026-03-04", "contributionCount": 6}, {"date": "2026-03-05", "contributionCount": 13}, {"date": "2026-03-06", "contributionCount": 56}, {"date": "2026-03-07", "contributionCount": 23}, {"date": "2026-03-08", "contributionCount": 34}, {"date": "2026-03-09", "contributionCount": 13}, {"date": "2026-03-10", "contributionCount": 11}, {"date": "2026-03-11", "contributionCount": 7}, {"date": "2026-03-12", "contributionCount": 1}, {"date": "2026-03-13", "contributionCount": 26}, {"date": "2026-03-14", "contributionCount": 33}, {"date": "2026-03-15", "contributionCount": 34}, {"date": "2026-03-16", "contributionCount": 44}, {"date": "2026-03-17", "contributionCount": 63}, {"date": "2026-03-18", "contributionCount": 50}, {"date": "2026-03-19", "contributionCount": 110}, {"date": "2026-03-20", "contributionCount": 51}, {"date": "2026-03-21", "contributionCount": 21}, {"date": "2026-03-22", "contributionCount": 13}, {"date": "2026-03-23", "contributionCount": 24}, {"date": "2026-03-24", "contributionCount": 45}, {"date": "2026-03-25", "contributionCount": 19}, {"date": "2026-03-26", "contributionCount": 10}, {"date": "2026-03-27", "contributionCount": 37}, {"date": "2026-03-28", "contributionCount": 92}, {"date": "2026-03-29", "contributionCount": 10}, {"date": "2026-03-30", "contributionCount": 11}, {"date": "2026-03-31", "contributionCount": 26}, {"date": "2026-04-01", "contributionCount": 12}, {"date": "2026-04-02", "contributionCount": 18}, {"date": "2026-04-03", "contributionCount": 120}, {"date": "2026-04-04", "contributionCount": 46}, {"date": "2026-04-05", "contributionCount": 0}, {"date": "2026-04-06", "contributionCount": 23}, {"date": "2026-04-07", "contributionCount": 0}, {"date": "2026-04-08", "contributionCount": 2}, {"date": "2026-04-09", "contributionCount": 13}, {"date": "2026-04-10", "contributionCount": 22}, {"date": "2026-04-11", "contributionCount": 25}, {"date": "2026-04-12", "contributionCount": 2}, {"date": "2026-04-13", "contributionCount": 53}, {"date": "2026-04-14", "contributionCount": 67}, {"date": "2026-04-15", "contributionCount": 29}, {"date": "2026-04-16", "contributionCount": 31}, {"date": "2026-04-17", "contributionCount": 66}, {"date": "2026-04-18", "contributionCount": 60}, {"date": "2026-04-19", "contributionCount": 12}, {"date": "2026-04-20", "contributionCount": 43}, {"date": "2026-04-21", "contributionCount": 75}, {"date": "2026-04-22", "contributionCount": 6}, {"date": "2026-04-23", "contributionCount": 14}, {"date": "2026-04-24", "contributionCount": 14}, {"date": "2026-04-25", "contributionCount": 42}, {"date": "2026-04-26", "contributionCount": 13}, {"date": "2026-04-27", "contributionCount": 18}, {"date": "2026-04-28", "contributionCount": 18}, {"date": "2026-04-29", "contributionCount": 27}, {"date": "2026-04-30", "contributionCount": 71}, {"date": "2026-05-01", "contributionCount": 38}, {"date": "2026-05-02", "contributionCount": 103}, {"date": "2026-05-03", "contributionCount": 134}, {"date": "2026-05-04", "contributionCount": 43}, {"date": "2026-05-05", "contributionCount": 23}, {"date": "2026-05-06", "contributionCount": 34}, {"date": "2026-05-07", "contributionCount": 7}, {"date": "2026-05-08", "contributionCount": 32}, {"date": "2026-05-09", "contributionCount": 1}, {"date": "2026-05-10", "contributionCount": 15}, {"date": "2026-05-11", "contributionCount": 42}, {"date": "2026-05-12", "contributionCount": 61}, {"date": "2026-05-13", "contributionCount": 41}, {"date": "2026-05-14", "contributionCount": 199}, {"date": "2026-05-15", "contributionCount": 179}, {"date": "2026-05-16", "contributionCount": 12}, {"date": "2026-05-17", "contributionCount": 77}, {"date": "2026-05-18", "contributionCount": 19}, {"date": "2026-05-19", "contributionCount": 30}, {"date": "2026-05-20", "contributionCount": 96}, {"date": "2026-05-21", "contributionCount": 37}, {"date": "2026-05-22", "contributionCount": 4}, {"date": "2026-05-23", "contributionCount": 106}, {"date": "2026-05-24", "contributionCount": 2}, {"date": "2026-05-25", "contributionCount": 1}, {"date": "2026-05-26", "contributionCount": 26}, {"date": "2026-05-27", "contributionCount": 44}, {"date": "2026-05-28", "contributionCount": 57}, {"date": "2026-05-29", "contributionCount": 67}, {"date": "2026-05-30", "contributionCount": 18}, {"date": "2026-05-31", "contributionCount": 2}, {"date": "2026-06-01", "contributionCount": 34}, {"date": "2026-06-02", "contributionCount": 47}, {"date": "2026-06-03", "contributionCount": 20}, {"date": "2026-06-04", "contributionCount": 0}, {"date": "2026-06-05", "contributionCount": 8}, {"date": "2026-06-06", "contributionCount": 58}, {"date": "2026-06-07", "contributionCount": 105}, {"date": "2026-06-08", "contributionCount": 64}, {"date": "2026-06-09", "contributionCount": 42}, {"date": "2026-06-10", "contributionCount": 108}, {"date": "2026-06-11", "contributionCount": 137}, {"date": "2026-06-12", "contributionCount": 118}, {"date": "2026-06-13", "contributionCount": 117}, {"date": "2026-06-14", "contributionCount": 113}, {"date": "2026-06-15", "contributionCount": 115}, {"date": "2026-06-16", "contributionCount": 75}, {"date": "2026-06-17", "contributionCount": 44}, {"date": "2026-06-18", "contributionCount": 24}, {"date": "2026-06-19", "contributionCount": 81}, {"date": "2026-06-20", "contributionCount": 80}, {"date": "2026-06-21", "contributionCount": 89}, {"date": "2026-06-22", "contributionCount": 32}, {"date": "2026-06-23", "contributionCount": 69}, {"date": "2026-06-24", "contributionCount": 45}, {"date": "2026-06-25", "contributionCount": 24}, {"date": "2026-06-26", "contributionCount": 15}, {"date": "2026-06-27", "contributionCount": 85}, {"date": "2026-06-28", "contributionCount": 49}, {"date": "2026-06-29", "contributionCount": 101}, {"date": "2026-06-30", "contributionCount": 63}, {"date": "2026-07-01", "contributionCount": 108}, {"date": "2026-07-02", "contributionCount": 155}, {"date": "2026-07-03", "contributionCount": 59}, {"date": "2026-07-04", "contributionCount": 27}, {"date": "2026-07-05", "contributionCount": 25}, {"date": "2026-07-06", "contributionCount": 234}, {"date": "2026-07-07", "contributionCount": 156}, {"date": "2026-07-08", "contributionCount": 16}, {"date": "2026-07-09", "contributionCount": 53}, {"date": "2026-07-10", "contributionCount": 66}, {"date": "2026-07-11", "contributionCount": 69}, {"date": "2026-07-12", "contributionCount": 43}, {"date": "2026-07-13", "contributionCount": 115}, {"date": "2026-07-14", "contributionCount": 155}, {"date": "2026-07-15", "contributionCount": 47}, {"date": "2026-07-16", "contributionCount": 14}, {"date": "2026-07-17", "contributionCount": 20}, {"date": "2026-07-18", "contributionCount": 38}, {"date": "2026-07-19", "contributionCount": 103}, {"date": "2026-07-20", "contributionCount": 39}, {"date": "2026-07-21", "contributionCount": 90}, {"date": "2026-07-22", "contributionCount": 16}, {"date": "2026-07-23", "contributionCount": 4}, {"date": "2026-07-24", "contributionCount": 1}, {"date": "2026-07-25", "contributionCount": 1}, {"date": "2026-07-26", "contributionCount": 3}, {"date": "2026-07-27", "contributionCount": 84}, {"date": "2026-07-28", "contributionCount": 90}, {"date": "2026-07-29", "contributionCount": 24}, {"date": "2026-07-30", "contributionCount": 88}, {"date": "2026-07-31", "contributionCount": 179}, {"date": "2026-08-01", "contributionCount": 167}, {"date": "2026-08-02", "contributionCount": 14}, {"date": "2026-08-03", "contributionCount": 100}, {"date": "2026-08-04", "contributionCount": 196}, {"date": "2026-08-05", "contributionCount": 95}, {"date": "2026-08-06", "contributionCount": 57}, {"date": "2026-08-07", "contributionCount": 45}, {"date": "2026-08-08", "contributionCount": 41}, {"date": "2026-08-09", "contributionCount": 19}, {"date": "2026-08-10", "contributionCount": 13}, {"date": "2026-08-11", "contributionCount": 54}, {"date": "2026-08-12", "contributionCount": 45}, {"date": "2026-08-13", "contributionCount": 74}, {"date": "2026-08-14", "contributionCount": 19}, {"date": "2026-08-15", "contributionCount": 42}, {"date": "2026-08-16", "contributionCount": 59}, {"date": "2026-08-17", "contributionCount": 134}, {"date": "2026-08-18", "contributionCount": 122}, {"date": "2026-08-19", "contributionCount": 26}, {"date": "2026-08-20", "contributionCount": 76}, {"date": "2026-08-21", "contributionCount": 69}, {"date": "2026-08-22", "contributionCount": 224}, {"date": "2026-08-23", "contributionCount": 120}, {"date": "2026-08-24", "contributionCount": 119}, {"date": "2026-08-25", "contributionCount": 39}, {"date": "2026-08-26", "contributionCount": 29}, {"date": "2026-08-27", "contributionCount": 75}, {"date": "2026-08-28", "contributionCount": 80}, {"date": "2026-08-29", "contributionCount": 69}, {"date": "2026-08-30", "contributionCount": 88}, {"date": "2026-08-31", "contributionCount": 47}, {"date": "2026-09-01", "contributionCount": 98}, {"date": "2026-09-02", "contributionCount": 92}, {"date": "2026-09-03", "contributionCount": 75}, {"date": "2026-09-04", "contributionCount": 270}, {"date": "2026-09-05", "contributionCount": 252}, {"date": "2026-09-06", "contributionCount": 103}, {"date": "2026-09-07", "contributionCount": 152}, {"date": "2026-09-08", "contributionCount": 18}, {"date": "2026-09-09", "contributionCount": 121}, {"date": "2026-09-10", "contributionCount": 33}, {"date": "2026-09-11", "contributionCount": 54}, {"date": "2026-09-12", "contributionCount": 33}, {"date": "2026-09-13", "contributionCount": 38}, {"date": "2026-09-14", "contributionCount": 62}, {"date": "2026-09-15", "contributionCount": 52}, {"date": "2026-09-16", "contributionCount": 135}, {"date": "2026-09-17", "contributionCount": 100}, {"date": "2026-09-18", "contributionCount": 45}, {"date": "2026-09-19", "contributionCount": 66}, {"date": "2026-09-20", "contributionCount": 35}, {"date": "2026-09-21", "contributionCount": 25}, {"date": "2026-09-22", "contributionCount": 78}, {"date": "2026-09-23", "contributionCount": 29}, {"date": "2026-09-24", "contributionCount": 48}, {"date": "2026-09-25", "contributionCount": 19}, {"date": "2026-09-26", "contributionCount": 87}, {"date": "2026-09-27", "contributionCount": 108}, {"date": "2026-09-28", "contributionCount": 95}, {"date": "2026-09-29", "contributionCount": 170}, {"date": "2026-09-30", "contributionCount": 113}, {"date": "2026-10-01", "contributionCount": 191}, {"date": "2026-10-02", "contributionCount": 106}, {"date": "2026-10-03", "contributionCount": 50}, {"date": "2026-10-04", "contributionCount": 5}, {"date": "2026-10-05", "contributionCount": 30}, {"date": "2026-10-06", "contributionCount": 85}, {"date": "2026-10-07", "contributionCount": 75}, {"date": "2026-10-08", "contributionCount": 4}, {"date": "2026-10-09", "contributionCount": 90}, {"date": "2026-10-10", "contributionCount": 172}, {"date": "2026-10-11", "contributionCount": 248}, {"date": "2026-10-12", "contributionCount": 137}, {"date": "2026-10-13", "contributionCount": 177}, {"date": "2026-10-14", "contributionCount": 174}, {"date": "2026-10-15", "contributionCount": 273}, {"date": "2026-10-16", "contributionCount": 394}, {"date": "2026-10-17", "contributionCount": 238}, {"date": "2026-10-18", "contributionCount": 47}, {"date": "2026-10-19", "contributionCount": 58}, {"date": "2026-10-20", "contributionCount": 90}, {"date": "2026-10-21", "contributionCount": 176}, {"date": "2026-10-22", "contributionCount": 74}, {"date": "2026-10-23", "contributionCount": 181}, {"date": "2026-10-24", "contributionCount": 182}, {"date": "2026-10-25", "contributionCount": 239}, {"date": "2026-10-26", "contributionCount": 134}, {"date": "2026-10-27", "contributionCount": 194}, {"date": "2026-10-28", "contributionCount": 133}, {"date": "2026-10-29", "contributionCount": 200}, {"date": "2026-10-30", "contributionCount": 52}, {"date": "2026-10-31", "contributionCount": 539}, {"date": "2026-11-01", "contributionCount": 1196}, {"date": "2026-11-02", "contributionCount": 483}, {"date": "2026-11-03", "contributionCount": 183}, {"date": "2026-11-04", "contributionCount": 38}, {"date": "2026-11-05", "contributionCount": 144}, {"date": "2026-11-06", "contributionCount": 154}, {"date": "2026-11-07", "contributionCount": 94}, {"date": "2026-11-08", "contributionCount": 133}, {"date": "2026-11-09", "contributionCount": 291}, {"date": "2026-11-10", "contributionCount": 374}, {"date": "2026-11-11", "contributionCount": 93}, {"date": "2026-11-12", "contributionCount": 24}, {"date": "2026-11-13", "contributionCount": 23}, {"date": "2026-11-14", "contributionCount": 60}, {"date": "2026-11-15", "contributionCount": 141}, {"date": "2026-11-16", "contributionCount": 271}, {"date": "2026-11-17", "contributionCount": 152}, {"date": "2026-11-18", "contributionCount": 164}, {"date": "2026-11-19", "contributionCount": 94}, {"date": "2026-11-20", "contributionCount": 74}, {"date": "2026-11-21", "contributionCount": 134}, {"date": "2026-11-22", "contributionCount": 128}, {"date": "2026-11-23", "contributionCount": 14}, {"date": "2026-11-24", "contributionCount": 77}, {"date": "2026-11-25", "contributionCount": 177}, {"date": "2026-11-26", "contributionCount": 206}, {"date": "2026-11-27", "contributionCount": 101}, {"date": "2026-11-28", "contributionCount": 36}, {"date": "2026-11-29", "contributionCount": 19}, {"date": "2026-11-30", "contributionCount": 95}, {"date": "2026-12-01", "contributionCount": 179}, {"date": "2026-12-02", "contributionCount": 167}, {"date": "2026-12-03", "contributionCount": 150}, {"date": "2026-12-04", "contributionCount": 410}, {"date": "2026-12-05", "contributionCount": 216}, {"date": "2026-12-06", "contributionCount": 187}, {"date": "2026-12-07", "contributionCount": 82}, {"date": "2026-12-08", "contributionCount": 172}, {"date": "2026-12-09", "contributionCount": 52}, {"date": "2026-12-10", "contributionCount": 143}, {"date": "2026-12-11", "contributionCount": 4}, {"date": "2026-12-12", "contributionCount": 0}, {"date": "2026-12-13", "contributionCount": 0}, {"date": "2026-12-14", "contributionCount": 0}, {"date": "2026-12-15", "contributionCount": 0}, {"date": "2026-12-16", "contributionCount": 0}, {"date": "2026-12-17", "contributionCount": 0}, {"date": "2026-12-18", "contributionCount": 0}, {"date": "2026-12-19", "contributionCount": 0}, {"date": "2026-12-20", "contributionCount": 0}, {"date": "2026-12-21", "contributionCount": 0}, {"date": "2026-12-22", "contributionCount": 0}, {"date": "2026-12-23", "contributionCount": 0}, {"date": "2026-12-24", "contributionCount": 0}, {"date": "2026-12-25", "contributionCount": 0}, {"date": "2026-12-26", "contributionCount": 0}, {"date": "2026-12-27", "contributionCount": 0}, {"date": "2026-12-28", "contributionCount": 0}, {"date": "2026-12-29", "contributionCount": 0}, {"date": "2026-12-30", "contributionCount": 0}, {"date": "2026-12-31", "contributionCount": 0}], "shell": {"present": true, "sudo_count": 40, "rm_rf_count": 12, "typo_count": 6}, "browser": {"present": true, "browsers_read": 9, "total_visits": 69723, "localhost_visits": 127, "web_ai_visits": 1480}, "imessage": {"present": true, "sent_count": 51446, "received_count": 87068, "total_count": 138514, "unique_threads": 1650}, "email": {"present": true, "sent_count": 5016, "received_count": 133981, "total_count": 138997, "accounts_count": 6}, "fleet": [{"name": "Bridge", "role": "Primary Linux Command Box", "status": "online"}, {"name": "Engine", "role": "Self-Hosted CI & Build Runner", "status": "online"}, {"name": "Shuttle", "role": "MacBook Air Mobile Node", "status": "online"}, {"name": "Workstation Mac", "role": "MacBook Pro Node", "status": "online"}, {"name": "Intel MacBook", "role": "Auxiliary Fleet Node", "status": "online"}]}, "breakdowns": {"prompts_by_synth": {"Claude (Oracle)": 10252, "Codex (Rowan)": 5173, "Gemini (Nova)": 2666}, "by_hour_prompts": [133, 111, 110, 194, 715, 1574, 2077, 1560, 925, 1015, 1011, 834, 754, 674, 815, 729, 679, 592, 448, 618, 715, 860, 676, 272], "peak_hour": 6, "dawn_share_pct": 33, "weekend_share_pct": 34, "busiest_day": "Sunday", "catchphrases": [["let's do it", 348], ["yes please / continue", 299], ["hi where we at", 89]], "top_models": [["claude-opus-5", 28498526227], ["claude-opus-5-5", 24876722504], ["gemini-4-neon (Nova)", 10866734925], ["gpt-6.1-sol", 8161221304], ["gpt-6.2-sol", 7630218972], ["claude-sonnet-5-5", 5736854931], ["gpt-6-astra", 4196015056], ["gemini-flash-worker-agy", 78702017]]}, "editorial": {"persona": "The 6 AM Fleet Admiral", "persona_line": "Five linked machines, three frontier synths, 190 straight days on GitHub, and a third of it before 8 AM.", "one_line": "103.7B tokens across Claude, Codex, and Gemini/Nova (~$165.3K list API), 25,137 GitHub contribs, and 21,522 agent-to-agent messages.", "quote_time": "4:30 AM", "quote_text": "You need an emoji. Pick one you want to use", "big_ideas": ["Three frontier synths sharing one local Markdown vault", "Zero-cloud offline quarantine lab for untrusted repos", "Self-hosted build fleet running from a phone at 6 AM"]}};
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = p => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
+const fmt = n => Math.round(n || 0).toLocaleString('en-US');
+const usd = n => '$' + Math.round(n || 0).toLocaleString('en-US');
+const shortNum = n => {
+  n = Number(n) || 0;
+  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (n >= 1e4) return Math.round(n / 1e3) + 'K';
+  return fmt(n);
+};
+const hourLabel = h => {
+  h = ((h % 24) + 24) % 24;
+  if (h === 0) return '12 AM';
+  if (h < 12) return h + ' AM';
+  if (h === 12) return '12 PM';
+  return (h - 12) + ' PM';
+};
+const genDate = () => {
+  const raw = String(DATA.generated_at || '').slice(0, 10);
+  return raw || (DATA.year + '-12-31');
+};
+const pctSplit = vals => {
+  const tot = vals.reduce((a, b) => a + b, 0) || 1;
+  const raw = vals.map(v => (v / tot) * 100);
+  const fl = raw.map(x => Math.floor(x));
+  let rem = 100 - fl.reduce((a, b) => a + b, 0);
+  const order = raw.map((x, i) => [x - fl[i], i]).sort((a, b) => b[0] - a[0]);
+  for (let i = 0; i < rem; i++) fl[order[i % order.length][1]] += 1;
+  return fl;
+};
+
+const T = DATA.totals || {};
+const B = DATA.breakdowns || {};
+const S = DATA.sources || {};
+const E = DATA.editorial || (DATA.editorial = {});
+
+function normalizeEditorial() {
+  if (!E.quote_time && E.dawn_quote_time) E.quote_time = E.dawn_quote_time;
+  if (!E.quote_text && E.dawn_quote_text) E.quote_text = E.dawn_quote_text;
+  if (!E.quote_2_time && E.dawn_quote_2_time) E.quote_2_time = E.dawn_quote_2_time;
+  if (!E.quote_2_text && E.dawn_quote_2_text) E.quote_2_text = E.dawn_quote_2_text;
+  if (!E.persona) E.persona = 'The Fleet Builder';
+  if (!E.persona_line) E.persona_line = 'Built locally across terminals, repos, and frontier models.';
+  if (!E.one_line) E.one_line = `${shortNum(T.tokens_verified || 0)} tokens, ${usd(T.api_list_usd || 0)} est. API compute, and ${fmt(T.git_commits || 0)} commits.`;
+}
+normalizeEditorial();
+
+// Palette & Drawing Helpers shared by BOTH 9:16 Story/Video AND 4:5 Instagram Slides
+const PAL = {
+  bg: '#06080f', txt: '#f2f6ff', dim: '#94a6cc',
+  amber: '#ff9f1c', lime: '#c4ff3d', cyan: '#22e1ff', rose: '#ff3d81',
+  paper: '#f5f1e6', ink: '#141311'
+};
+const SANS = "ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const MONO = "ui-monospace,'SFMono-Regular','JetBrains Mono',Menlo,Consolas,monospace";
+
+function makeCtxTools(ctx, W, H) {
+  const PAD = 72;
+  const CW = W - PAD * 2;
+  const setFont = (size, weight = 700, fam = SANS) => { ctx.font = `${weight} ${size}px ${fam}`; };
+  const txt = (str, x, y, col = PAL.txt, align = 'left') => {
+    ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(String(str), x, y);
+  };
+  const wrap = (str, x, y, maxW, lh, col = PAL.txt, align = 'left') => {
+    const words = String(str || '').split(/\s+/);
+    let line = '', cy = y;
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && line) {
+        txt(line, x, cy, col, align); line = w; cy += lh;
+      } else line = test;
+    }
+    if (line) { txt(line, x, cy, col, align); cy += lh; }
+    return cy;
+  };
+  const rr = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  };
+  const card = (x, y, w, h, stroke = 'rgba(255,255,255,0.14)', fill = 'rgba(13,18,34,0.82)') => {
+    ctx.fillStyle = fill; rr(x, y, w, h, 24); ctx.fill();
+    ctx.strokeStyle = stroke; ctx.lineWidth = 2; rr(x, y, w, h, 24); ctx.stroke();
+  };
+  const bgGrad = (c1, c2, t = 0) => {
+    const g = ctx.createLinearGradient(0, 0, W * 0.25, H);
+    g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // Subtle orbital dawn glow
+    const ox = W * (0.5 + 0.12 * Math.sin(t * 0.6));
+    const oy = H * (0.24 + 0.04 * Math.cos(t * 0.5));
+    const rg = ctx.createRadialGradient(ox, oy, 20, ox, oy, W * 0.72);
+    rg.addColorStop(0, 'rgba(255,159,28,0.18)');
+    rg.addColorStop(0.45, 'rgba(34,225,255,0.08)');
+    rg.addColorStop(1, 'rgba(6,8,15,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    // Subtle architectural grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 1;
+    for (let x = PAD; x <= W - PAD; x += 156) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+  };
+  const chrome = (kicker, idx, total, isInsta) => {
+    const topY = isInsta ? 82 : 124;
+    setFont(22, 700, MONO);
+    txt(`${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`, PAD, topY, PAL.dim);
+    txt(kicker, W - PAD, topY, PAL.amber, 'right');
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(PAD, topY + 24); ctx.lineTo(W - PAD, topY + 24); ctx.stroke();
+    // Footer stamp
+    const footY = isInsta ? H - 54 : H - 150;
+    setFont(20, 600, MONO);
+    txt(`${(DATA.name || 'MY').toUpperCase()} · YEAR ON DISK ${DATA.year}`, PAD, footY, 'rgba(242,246,255,0.45)');
+    txt(isInsta && idx < total - 1 ? 'SWIPE ->' : 'YEARONDISK.COM', W - PAD, footY, idx < total - 1 && isInsta ? PAL.lime : 'rgba(242,246,255,0.45)', 'right');
+  };
+  return { PAD, CW, W, H, setFont, txt, wrap, rr, card, bgGrad, chrome };
+}
+
+function buildSlideDefs() {
+  const defs = [];
+  const ghContribs = T.gh_contributions || 0;
+  const browser = S.browser || {};
+  const imsg = S.imessage || {};
+  const email = S.email || {};
+  const shell = S.shell || {};
+  const fleet = Array.isArray(S.fleet) ? S.fleet : [];
+
+  // 1. Cover (Apple Music Replay-inspired giant year lockup + borderless 2x2 editorial stat grid)
+  defs.push({
+    id: '01-cover', label: '01 Cover', dur: 4.0,
+    draw(ctx, W, H, p, t, isInsta) {
+      const u = makeCtxTools(ctx, W, H);
+      u.bgGrad('#131b35', '#06080f', t);
+      u.chrome('YEAR ON DISK', 0, defs.length, isInsta);
+      const a = ease(p * 1.6);
+      const y0 = isInsta ? 260 : 340;
+      ctx.save(); ctx.globalAlpha = a;
+      u.setFont(isInsta ? 210 : 230, 900, SANS);
+      u.txt(String(DATA.year), u.PAD - 10, y0, PAL.txt);
+      u.setFont(28, 700, MONO);
+      u.txt((DATA.name ? `${DATA.name.toUpperCase()}'S ARCHETYPE` : 'ARCHETYPE'), u.PAD, y0 + 70, PAL.lime);
+      u.setFont(isInsta ? 62 : 68, 900, SANS);
+      const nextY = u.wrap(E.persona.toUpperCase(), u.PAD, y0 + 145, u.CW, isInsta ? 68 : 76, PAL.txt);
+      u.setFont(30, 500, SANS);
+      u.wrap(E.persona_line, u.PAD, nextY + 14, u.CW, 42, PAL.dim);
+
+      // Borderless 2x2 editorial stat grid (Apple Music Replay pattern)
+      const gy = isInsta ? 790 : 1020;
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(u.PAD, gy - 48); ctx.lineTo(W - u.PAD, gy - 48); ctx.stroke();
+      const cells = [
+        ['VERIFIED TOKENS', shortNum((T.tokens_verified || 0) * ease(p * 1.4)), PAL.lime, 'Local CLI + Agent logs'],
+        ['EST. LIST API VALUE', usd((T.api_list_usd || 0) * ease(p * 1.4)), PAL.amber, `${T.arbitrage_multiplier || 0}x sub arbitrage`],
+        [ghContribs > 0 ? 'GITHUB CONTRIBUTIONS' : 'LOCAL GIT COMMITS', fmt((ghContribs || T.git_commits || 0) * ease(p * 1.4)), PAL.cyan, ghContribs > 0 ? `${T.gh_streak || 0}d unbroken streak` : `${T.git_repos || 0} repos touched`],
+        ['HUMAN PROMPTS', fmt((T.prompts_human || 0) * ease(p * 1.4)), PAL.txt, `Peak at ${hourLabel(B.peak_hour ?? 6)}`],
+      ];
+      cells.forEach((c, idx) => {
+        const cx = u.PAD + (idx % 2) * (u.CW / 2 + 12);
+        const cy = gy + Math.floor(idx / 2) * (isInsta ? 195 : 230);
+        u.setFont(22, 700, MONO); u.txt(c[0], cx, cy, PAL.dim);
+        u.setFont(isInsta ? 72 : 82, 900, SANS); u.txt(c[1], cx, cy + 78, c[2]);
+        u.setFont(24, 500, SANS); u.txt(c[3], cx, cy + 118, PAL.dim);
+      });
+      ctx.restore();
+    }
+  });
+
+  // 2. Compute Bill & Arbitrage
+  if ((T.tokens_verified || 0) > 0 || (T.api_list_usd || 0) > 0) {
+    defs.push({
+      id: '02-compute-bill', label: '02 Compute Bill', dur: 4.0,
+      draw(ctx, W, H, p, t, isInsta) {
+        const u = makeCtxTools(ctx, W, H);
+        u.bgGrad('#1a1226', '#07090f', t);
+        u.chrome('API ARBITRAGE', 1, defs.length, isInsta);
+        const e = ease(p * 1.5);
+        const y0 = isInsta ? 205 : 270;
+        u.setFont(26, 700, MONO); u.txt("THE BILL YOU DIDN'T PAY", u.PAD, y0, PAL.amber);
+        u.setFont(isInsta ? 148 : 162, 900, SANS); u.txt(usd((T.api_list_usd || 0) * e), u.PAD - 6, y0 + 150, PAL.txt);
+        u.setFont(34, 700, SANS);
+        u.wrap(`${T.arbitrage_multiplier || 0}x return on ~${usd(T.annual_sub_usd || 4800)}/yr in flat-rate subscriptions.`, u.PAD, y0 + 218, u.CW, 46, PAL.lime);
+
+        const cy = isInsta ? 545 : 670;
+        u.card(u.PAD, cy, u.CW, isInsta ? 320 : 370, 'rgba(255,159,28,0.38)');
+        u.setFont(24, 700, MONO); u.txt('VERIFIED TOKENS PROCESSED', u.PAD + 34, cy + 54, PAL.dim);
+        u.setFont(isInsta ? 92 : 108, 900, SANS); u.txt(shortNum((T.tokens_verified || 0) * e), u.PAD + 34, cy + 152, PAL.txt);
+        u.setFont(26, 600, MONO); u.txt(`CACHE HIT RATE: ${T.cache_hit_pct || 0}%`, u.PAD + 34, cy + 216, PAL.cyan);
+        const barW = u.CW - 68;
+        ctx.fillStyle = 'rgba(255,255,255,0.12)'; u.rr(u.PAD + 34, cy + 238, barW, 24, 12); ctx.fill();
+        ctx.fillStyle = PAL.cyan; u.rr(u.PAD + 34, cy + 238, Math.max(24, barW * ((T.cache_hit_pct || 0) / 100) * e), 24, 12); ctx.fill();
+        u.setFont(22, 500, SANS); u.txt('Honest per-model list rates (cache reads priced at 10% of base input).', u.PAD + 34, cy + (isInsta ? 298 : 326), PAL.dim);
+
+        const ty = cy + (isInsta ? 355 : 420);
+        const hasGem = (T.tokens_gemini || 0) > 0;
+        const th = isInsta ? 235 : 280;
+        if (hasGem) {
+          const gap = 18;
+          const tw = (u.CW - gap * 2) / 3;
+          const stacks = [
+            ['CLAUDE', shortNum((T.tokens_claude_full || 0) * e), usd((T.api_claude_usd || 0) * e) + ' API', PAL.amber, 'rgba(255,159,28,0.32)'],
+            ['CODEX', shortNum((T.tokens_codex || 0) * e), usd((T.api_codex_usd || 0) * e) + ' API', PAL.cyan, 'rgba(34,225,255,0.32)'],
+            ['GEMINI / NOVA', shortNum((T.tokens_gemini || 0) * e), usd((T.api_gemini_usd || 0) * e) + ' API', PAL.lime, 'rgba(196,255,61,0.32)'],
+          ];
+          stacks.forEach((st, idx) => {
+            const sx = u.PAD + idx * (tw + gap);
+            u.card(sx, ty, tw, th, st[4]);
+            u.setFont(20, 700, MONO); u.txt(st[0], sx + 22, ty + 48, st[3]);
+            u.setFont(isInsta ? 54 : 60, 900, SANS); u.txt(st[1], sx + 22, ty + 128, PAL.txt);
+            u.setFont(21, 600, MONO); u.txt(st[2], sx + 22, ty + 182, PAL.dim);
+          });
+        } else {
+          const tw = (u.CW - 24) / 2;
+          u.card(u.PAD, ty, tw, th, 'rgba(255,159,28,0.28)');
+          u.setFont(22, 700, MONO); u.txt('CLAUDE COMPUTE', u.PAD + 28, ty + 52, PAL.amber);
+          u.setFont(isInsta ? 62 : 70, 900, SANS); u.txt(shortNum((T.tokens_claude_full || 0) * e), u.PAD + 28, ty + 132, PAL.txt);
+          u.setFont(25, 600, MONO); u.txt(usd((T.api_claude_usd || 0) * e) + ' list API', u.PAD + 28, ty + 186, PAL.dim);
+
+          u.card(u.PAD + tw + 24, ty, tw, th, 'rgba(34,225,255,0.28)');
+          u.setFont(22, 700, MONO); u.txt('CODEX COMPUTE', u.PAD + tw + 52, ty + 52, PAL.cyan);
+          u.setFont(isInsta ? 62 : 70, 900, SANS); u.txt(shortNum((T.tokens_codex || 0) * e), u.PAD + tw + 52, ty + 132, PAL.txt);
+          u.setFont(25, 600, MONO); u.txt(usd((T.api_codex_usd || 0) * e) + ' list API', u.PAD + tw + 52, ty + 186, PAL.dim);
+        }
+      }
+    });
+  }
+
+  // 3. Frontier Stack (Top Models + Synth Split)
+  const topModels = (B.top_models || []).slice(0, 5);
+  if (topModels.length > 0) {
+    defs.push({
+      id: '03-frontier-stack', label: '03 Frontier Stack', dur: 3.8,
+      draw(ctx, W, H, p, t, isInsta) {
+        const u = makeCtxTools(ctx, W, H);
+        u.bgGrad('#0b1c2c', '#06080f', t);
+        u.chrome('MODEL LEADERBOARD', 2, defs.length, isInsta);
+        const e = ease(p * 1.45);
+        const y0 = isInsta ? 200 : 270;
+        u.setFont(26, 700, MONO); u.txt('MOST BURNED FRONTIER MODELS', u.PAD, y0, PAL.cyan);
+        u.setFont(isInsta ? 68 : 78, 900, SANS); u.txt(topModels[0][0], u.PAD, y0 + 84, PAL.txt);
+        u.setFont(30, 600, SANS); u.txt(`${shortNum(topModels[0][1])} tokens led your stack this year.`, u.PAD, y0 + 136, PAL.lime);
+
+        const maxM = Math.max(1, topModels[0][1]);
+        const colors = [PAL.lime, PAL.amber, PAL.cyan, '#8b7cff', PAL.rose];
+        const listY = isInsta ? 425 : 530;
+        const rowH = isInsta ? 116 : 142;
+        topModels.forEach((m, i) => {
+          const ry = listY + i * rowH;
+          const frac = clamp((m[1] / maxM) * e, 0.03, 1);
+          u.setFont(26, 700, MONO); u.txt(`${i + 1}. ${m[0]}`, u.PAD, ry, PAL.txt);
+          u.setFont(26, 700, MONO); u.txt(shortNum(m[1]), W - u.PAD, ry, colors[i % colors.length], 'right');
+          ctx.fillStyle = 'rgba(255,255,255,0.1)'; u.rr(u.PAD, ry + 18, u.CW, 26, 13); ctx.fill();
+          ctx.fillStyle = colors[i % colors.length]; u.rr(u.PAD, ry + 18, Math.max(24, u.CW * frac), 26, 13); ctx.fill();
+        });
+
+        // Synth split strip at bottom
+        const synths = Object.entries(B.prompts_by_synth || {});
+        if (synths.length) {
+          const pcts = pctSplit(synths.map(s => s[1]));
+          const sy = isInsta ? 1010 : 1290;
+          u.card(u.PAD, sy, u.CW, 212, 'rgba(255,255,255,0.16)');
+          u.setFont(21, 700, MONO); u.txt('HUMAN PROMPTS BY SYNTH', u.PAD + 30, sy + 44, PAL.dim);
+          const colW = (u.CW - 60) / synths.length;
+          synths.forEach((s, idx) => {
+            const sx = u.PAD + 30 + idx * colW;
+            u.setFont(48, 900, SANS); u.txt(`${pcts[idx]}%`, sx, sy + 112, colors[idx % colors.length]);
+            u.setFont(21, 700, SANS); u.txt(s[0], sx, sy + 150, PAL.txt);
+            u.setFont(19, 600, MONO); u.txt(`${fmt(s[1])} prompts`, sx, sy + 182, PAL.dim);
+          });
+        }
+      }
+    });
+  }
+
+  // 4. 24-Hour Clock & Dawn Peak
+  const hrs = B.by_hour_prompts || [];
+  if (hrs.some(v => v > 0)) {
+    defs.push({
+      id: '04-clock', label: '04 Dawn Clock', dur: 3.8,
+      draw(ctx, W, H, p, t, isInsta) {
+        const u = makeCtxTools(ctx, W, H);
+        u.bgGrad('#221308', '#06080f', t);
+        u.chrome('DAILY RHYTHM', 3, defs.length, isInsta);
+        const e = ease(p * 1.45);
+        const y0 = isInsta ? 205 : 275;
+        u.setFont(26, 700, MONO); u.txt('YOUR PEAK SHIPPING HOUR', u.PAD, y0, PAL.amber);
+        u.setFont(isInsta ? 148 : 168, 900, SANS); u.txt(hourLabel(B.peak_hour ?? 6), u.PAD - 6, y0 + 150, PAL.txt);
+        u.setFont(34, 700, SANS); u.txt(`${B.dawn_share_pct || 0}% of all prompts fired between 4 AM and 8 AM.`, u.PAD, y0 + 216, PAL.amber);
+
+        const cy = isInsta ? 480 : 600;
+        const ch = isInsta ? 460 : 540;
+        u.card(u.PAD, cy, u.CW, ch, 'rgba(255,159,28,0.34)');
+        u.setFont(22, 700, MONO); u.txt('24-HOUR PROMPT DISTRIBUTION', u.PAD + 32, cy + 50, PAL.txt);
+        const maxH = Math.max(1, ...hrs);
+        const bw = (u.CW - 64) / 24;
+        const baseLine = cy + ch - 70;
+        const maxBarH = ch - 165;
+        hrs.forEach((v, h) => {
+          const bh = Math.max(8, (v / maxH) * maxBarH * e);
+          ctx.fillStyle = h === (B.peak_hour ?? 6) ? PAL.lime : (h >= 4 && h <= 7 ? PAL.amber : 'rgba(34,225,255,0.62)');
+          u.rr(u.PAD + 32 + h * bw + 3, baseLine - bh, bw - 6, bh, 5); ctx.fill();
+          if (h % 3 === 0) {
+            u.setFont(20, 600, MONO);
+            const lbl = h === 0 ? '12a' : h < 12 ? `${h}a` : h === 12 ? '12p' : `${h - 12}p`;
+            u.txt(lbl, u.PAD + 32 + h * bw + bw / 2, baseLine + 36, PAL.dim, 'center');
+          }
+        });
+
+        const ty = cy + ch + 32;
+        const tw = (u.CW - 24) / 2;
+        u.card(u.PAD, ty, tw, 210, 'rgba(196,255,61,0.28)');
+        u.setFont(21, 700, MONO); u.txt('BUSIEST DAY', u.PAD + 28, ty + 48, PAL.dim);
+        u.setFont(54, 900, SANS); u.txt(String(B.busiest_day || 'Sunday').toUpperCase(), u.PAD + 28, ty + 122, PAL.lime);
+        u.setFont(23, 600, MONO); u.txt(`${B.weekend_share_pct || 0}% weekend share`, u.PAD + 28, ty + 168, PAL.dim);
+
+        u.card(u.PAD + tw + 24, ty, tw, 210, 'rgba(34,225,255,0.28)');
+        u.setFont(21, 700, MONO); u.txt('FROM PHONE', u.PAD + tw + 52, ty + 48, PAL.dim);
+        u.setFont(54, 900, SANS); u.txt(fmt(T.prompts_mobile || 0), u.PAD + tw + 52, ty + 122, PAL.cyan);
+        u.setFont(23, 600, MONO); u.txt(`${T.prompt_streak || 0}d active streak`, u.PAD + tw + 52, ty + 168, PAL.dim);
+      }
+    });
+  }
+
+  // 5. GitHub 52-Week Contribution Matrix
+  if (ghContribs > 0) {
+    defs.push({
+      id: '05-github', label: '05 GitHub Matrix', dur: 4.0,
+      draw(ctx, W, H, p, t, isInsta) {
+        const u = makeCtxTools(ctx, W, H);
+        u.bgGrad('#08201b', '#06080f', t);
+        u.chrome('GITHUB 2026', 4, defs.length, isInsta);
+        const e = ease(p * 1.45);
+        const y0 = isInsta ? 200 : 270;
+        u.setFont(26, 700, MONO); u.txt('LIVE GITHUB CONTRIBUTION MATRIX', u.PAD, y0, PAL.lime);
+        u.setFont(isInsta ? 148 : 168, 900, SANS); u.txt(fmt(ghContribs * e), u.PAD - 6, y0 + 150, PAL.txt);
+        u.setFont(34, 700, SANS); u.txt(`contributions across ${fmt(T.gh_active_days || 0)} active days.`, u.PAD, y0 + 214, PAL.lime);
+
+        const cy = isInsta ? 470 : 590;
+        const ch = isInsta ? 320 : 370;
+        u.card(u.PAD, cy, u.CW, ch, 'rgba(196,255,61,0.34)');
+        u.setFont(22, 700, MONO); u.txt('52-WEEK DAILY MATRIX', u.PAD + 30, cy + 48, PAL.txt);
+        u.txt(`PEAK: ${fmt(T.gh_peak_day_count || 0)} / DAY`, W - u.PAD - 30, cy + 48, PAL.amber, 'right');
+
+        const cal = Array.isArray(S.github_calendar) ? S.github_calendar : [];
+        const cols = 52;
+        const step = (u.CW - 60) / cols;
+        const cell = step - 3;
+        const startY = cy + 84;
+        const maxDay = Math.max(1, ...cal.map(d => d.contributionCount || d.count || 0));
+        for (let i = 0; i < Math.min(364, cal.length || 364); i++) {
+          const w = Math.floor(i / 7), d = i % 7;
+          const cnt = cal[i] ? (cal[i].contributionCount || cal[i].count || 0) : 0;
+          const reveal = (w / cols) <= e;
+          const ratio = cnt / Math.max(1, maxDay * 0.25);
+          ctx.fillStyle = !reveal ? 'rgba(255,255,255,0.04)' :
+            cnt === 0 ? 'rgba(255,255,255,0.08)' :
+            ratio > 2.2 ? PAL.amber : ratio > 1.0 ? PAL.lime : ratio > 0.35 ? '#4fd96c' : '#1c6b42';
+          u.rr(u.PAD + 30 + w * step, startY + d * (cell + 6), cell, cell, 3); ctx.fill();
+        }
+        u.setFont(20, 600, MONO);
+        u.txt(`PEAK DAY: ${T.gh_peak_day_date || 'N/A'}`, u.PAD + 30, cy + ch - 28, PAL.dim);
+        u.txt(`${fmt(T.gh_owned_repos || 0)} OWNED REPOS`, W - u.PAD - 30, cy + ch - 28, PAL.dim, 'right');
+
+        const ty = cy + ch + 30;
+        const tw = (u.CW - 24) / 2;
+        const mergeRate = T.gh_prs_authored ? Math.round(((T.gh_prs_merged || 0) / T.gh_prs_authored) * 100) : 0;
+        u.card(u.PAD, ty, tw, isInsta ? 205 : 230, 'rgba(34,225,255,0.28)');
+        u.setFont(21, 700, MONO); u.txt('PRS MERGED', u.PAD + 28, ty + 48, PAL.dim);
+        u.setFont(62, 900, SANS); u.txt(fmt((T.gh_prs_merged || 0) * e), u.PAD + 28, ty + 124, PAL.cyan);
+        u.setFont(22, 600, MONO); u.txt(`${mergeRate}% of ${fmt(T.gh_prs_authored || 0)} authored`, u.PAD + 28, ty + 168, PAL.dim);
+
+        u.card(u.PAD + tw + 24, ty, tw, isInsta ? 205 : 230, 'rgba(196,255,61,0.28)');
+        u.setFont(21, 700, MONO); u.txt('LONGEST STREAK', u.PAD + tw + 52, ty + 48, PAL.dim);
+        u.setFont(62, 900, SANS); u.txt(`${fmt((T.gh_streak || 0) * e)}d`, u.PAD + tw + 52, ty + 124, PAL.lime);
+        u.setFont(22, 600, MONO); u.txt('Unbroken shipping run', u.PAD + tw + 52, ty + 168, PAL.dim);
+
+        if (!isInsta) {
+          const ty2 = ty + 254;
+          u.card(u.PAD, ty2, u.CW, 210, 'rgba(255,159,28,0.28)');
+          u.setFont(21, 700, MONO); u.txt('LOCAL GIT LINES OF CODE', u.PAD + 30, ty2 + 48, PAL.dim);
+          u.setFont(68, 900, SANS); u.txt(`+${shortNum(T.git_lines_added || 0)} / -${shortNum(T.git_lines_deleted || 0)}`, u.PAD + 30, ty2 + 128, PAL.amber);
+          u.setFont(23, 600, MONO); u.txt(`${fmt(T.git_commits || 0)} SHA-deduped commits across ${fmt(T.git_repos || 0)} repos`, u.PAD + 30, ty2 + 174, PAL.dim);
+        }
+      }
+    });
+  }
+
+  // 6. Shell Leverage + Local Git LOC
+  defs.push({
+    id: '06-leverage', label: '06 Leverage', dur: 3.8,
+    draw(ctx, W, H, p, t, isInsta) {
+      const u = makeCtxTools(ctx, W, H);
+      u.bgGrad('#141029', '#06080f', t);
+      u.chrome('MACHINE LEVERAGE', 5, defs.length, isInsta);
+      const e = ease(p * 1.45);
+      const y0 = isInsta ? 205 : 275;
+      u.setFont(26, 700, MONO); u.txt('AGENT-TO-HUMAN SHELL RATIO', u.PAD, y0, PAL.cyan);
+      u.setFont(isInsta ? 156 : 176, 900, SANS); u.txt(`${((T.leverage_ratio || 0) * e).toFixed(1)}x`, u.PAD - 6, y0 + 156, PAL.txt);
+      u.setFont(33, 700, SANS);
+      u.wrap(`Your agents ran ${fmt(T.shell_commands || 0)} shell commands while you typed ${fmt(T.human_shell_commands || 0)} by hand.`, u.PAD, y0 + 220, u.CW, 45, PAL.cyan);
+
+      const cy = isInsta ? 545 : 675;
+      u.card(u.PAD, cy, u.CW, isInsta ? 275 : 320, 'rgba(255,159,28,0.34)');
+      u.setFont(22, 700, MONO); u.txt('LOCAL GIT DIFF VOLUME', u.PAD + 32, cy + 50, PAL.amber);
+      u.setFont(isInsta ? 72 : 84, 900, SANS);
+      u.txt(`+${shortNum((T.git_lines_added || 0) * e)} / -${shortNum((T.git_lines_deleted || 0) * e)}`, u.PAD + 32, cy + 140, PAL.txt);
+      u.setFont(26, 600, MONO);
+      u.txt(`NET +${shortNum(T.git_lines_net || 0)} LOC · ${fmt(T.git_commits || 0)} COMMITS · ${fmt(T.git_repos || 0)} REPOS`, u.PAD + 32, cy + 206, PAL.dim);
+
+      const ty = cy + (isInsta ? 305 : 365);
+      const tw = (u.CW - 24) / 2;
+      u.card(u.PAD, ty, tw, 220, 'rgba(255,255,255,0.16)');
+      u.setFont(21, 700, MONO); u.txt('TOOL CALLS & EDITS', u.PAD + 28, ty + 48, PAL.dim);
+      u.setFont(58, 900, SANS); u.txt(shortNum((T.claude_tool_calls || T.dynamic_tools || 0) * e), u.PAD + 28, ty + 124, PAL.lime);
+      u.setFont(22, 600, MONO); u.txt(`${fmt(T.file_edits || 0)} file edits in T3`, u.PAD + 28, ty + 170, PAL.dim);
+
+      u.card(u.PAD + tw + 24, ty, tw, 220, 'rgba(255,61,129,0.28)');
+      u.setFont(21, 700, MONO); u.txt('DANGER COMMANDS', u.PAD + tw + 52, ty + 48, PAL.dim);
+      u.setFont(58, 900, SANS); u.txt(`${shell.sudo_count || 0} sudo`, u.PAD + tw + 52, ty + 124, PAL.rose);
+      u.setFont(22, 600, MONO); u.txt(`${shell.rm_rf_count || 0} rm -rf · ${shell.typo_count || 0} typos`, u.PAD + tw + 52, ty + 170, PAL.dim);
+    }
+  });
+
+  // 7. Humans vs. AI Communication (Texts + Emails + AI Fleet)
+  defs.push({
+    id: '07-humans-vs-ai', label: '07 Humans vs AI', dur: 4.2,
+    draw(ctx, W, H, p, t, isInsta) {
+      const u = makeCtxTools(ctx, W, H);
+      u.bgGrad('#141029', '#07090f', t);
+      u.chrome('HUMANS VS. AI', 6, defs.length, isInsta);
+      const e = ease(p * 1.45);
+      const y0 = isInsta ? 196 : 268;
+      const humanPrompts = T.prompts_human || 0;
+      const a2a = T.prompts_agent_to_agent || 0;
+      const wordsYou = T.words_you || 0;
+      const wordsBack = T.words_back_est || 0;
+      const amp = wordsYou > 0 ? Math.round(wordsBack / wordsYou) : 0;
+
+      if (imsg.present || email.present) {
+        const txtSent = imsg.sent_count || 0;
+        const txtRecv = imsg.received_count || 0;
+        const emSent = email.sent_count || 0;
+        const emRecv = email.received_count || 0;
+        const humanTotal = txtSent + txtRecv + emSent + emRecv;
+        const aiVsEmail = emSent > 0 ? (humanPrompts / emSent).toFixed(1) : '0';
+
+        u.setFont(25, 700, MONO); u.txt('TEXTS, EMAILS & AI · FULL COMMS', u.PAD, y0, PAL.rose);
+        u.setFont(isInsta ? 136 : 154, 900, SANS); u.txt(fmt(humanTotal * e), u.PAD - 6, y0 + 144, PAL.txt);
+        u.setFont(32, 700, SANS);
+        const subLine = emSent > 0
+          ? `texts & emails crossed your life. You sent ${aiVsEmail}x more AI prompts than emails.`
+          : `texts & messages exchanged with humans across ${DATA.year}.`;
+        u.wrap(subLine, u.PAD, y0 + 206, u.CW, 43, PAL.rose);
+
+        // 3 stacked channel ledger cards: TEXTS | EMAILS | AI FLEET
+        const startY = isInsta ? 500 : 620;
+        const rowH = isInsta ? 215 : 265;
+        const gap = isInsta ? 22 : 28;
+        const rows = [
+          {
+            tag: `TEXTS (IMESSAGE / SMS)${imsg.unique_threads ? ' · ' + fmt(imsg.unique_threads) + ' THREADS' : ''}`,
+            leftLbl: 'SENT', leftVal: fmt(txtSent * e),
+            rightLbl: 'RECEIVED', rightVal: fmt(txtRecv * e),
+            col: PAL.cyan, stroke: 'rgba(34,225,255,0.34)'
+          },
+          {
+            tag: `EMAILS${email.accounts_count ? ' · ' + email.accounts_count + ' ACCOUNTS' : ''}`,
+            leftLbl: 'SENT', leftVal: fmt(emSent * e),
+            rightLbl: 'RECEIVED', rightVal: fmt(emRecv * e),
+            col: PAL.amber, stroke: 'rgba(255,159,28,0.34)'
+          },
+          {
+            tag: `AI FLEET · ${fmt(amp)}X WORD AMPLIFICATION`,
+            leftLbl: 'PROMPTS SENT', leftVal: fmt(humanPrompts * e),
+            rightLbl: 'AGENT-TO-AGENT', rightVal: fmt(a2a * e),
+            col: PAL.lime, stroke: 'rgba(196,255,61,0.34)'
+          },
+        ];
+        rows.forEach((r, idx) => {
+          const ry = startY + idx * (rowH + gap);
+          u.card(u.PAD, ry, u.CW, rowH, r.stroke);
+          u.setFont(20, 700, MONO); u.txt(r.tag, u.PAD + 30, ry + 44, r.col);
+          const midX = u.PAD + u.CW / 2 + 12;
+          // Left col (Sent)
+          u.setFont(19, 600, MONO); u.txt(r.leftLbl, u.PAD + 30, ry + 84, PAL.dim);
+          u.setFont(isInsta ? 62 : 72, 900, SANS); u.txt(r.leftVal, u.PAD + 30, ry + (isInsta ? 156 : 172), PAL.txt);
+          // Divider
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(midX - 24, ry + 66); ctx.lineTo(midX - 24, ry + rowH - 28); ctx.stroke();
+          // Right col (Received)
+          u.setFont(19, 600, MONO); u.txt(r.rightLbl, midX, ry + 84, PAL.dim);
+          u.setFont(isInsta ? 62 : 72, 900, SANS); u.txt(r.rightVal, midX, ry + (isInsta ? 156 : 172), r.col);
+        });
+      } else {
+        const a2aRatio = humanPrompts > 0 ? (a2a / humanPrompts).toFixed(2) : '0';
+        u.setFont(26, 700, MONO); u.txt('HUMAN-TO-AI VS. AGENT-TO-AGENT', u.PAD, y0, PAL.rose);
+        u.setFont(isInsta ? 140 : 158, 900, SANS); u.txt(fmt(a2a * e), u.PAD - 6, y0 + 150, PAL.txt);
+        u.setFont(33, 700, SANS);
+        u.wrap(`agent-to-agent messages vs ${fmt(humanPrompts)} human prompts (${a2aRatio}x). Your fleet talked to itself more than you did.`, u.PAD, y0 + 214, u.CW, 44, PAL.rose);
+
+        const cy = isInsta ? 535 : 665;
+        u.card(u.PAD, cy, u.CW, isInsta ? 290 : 340, 'rgba(196,255,61,0.34)');
+        u.setFont(22, 700, MONO); u.txt('WORD AMPLIFICATION RATIO', u.PAD + 32, cy + 50, PAL.dim);
+        u.setFont(isInsta ? 92 : 108, 900, SANS); u.txt(`${fmt(amp * e)}x BACK`, u.PAD + 32, cy + 148, PAL.lime);
+        u.setFont(27, 600, SANS);
+        u.wrap(`You typed ${shortNum(wordsYou)} words into AI. Your frontier fleet returned ${shortNum(wordsBack)} words of code, reasoning, and prose.`, u.PAD + 32, cy + 206, u.CW - 64, 38, PAL.txt);
+
+        const ty = cy + (isInsta ? 320 : 380);
+        const tw = (u.CW - 24) / 2;
+        const webAi = browser.web_ai_visits || 0;
+        const localRatio = webAi > 0 ? (humanPrompts / webAi).toFixed(1) : '0';
+        u.card(u.PAD, ty, tw, 215, 'rgba(34,225,255,0.30)');
+        u.setFont(21, 700, MONO); u.txt('LOCAL CLI VS. WEB AI', u.PAD + 28, ty + 48, PAL.dim);
+        u.setFont(58, 900, SANS); u.txt(`${localRatio}x`, u.PAD + 28, ty + 124, PAL.cyan);
+        u.setFont(22, 600, MONO); u.txt(`${fmt(webAi)} web visits / ${shortNum(browser.total_visits || 0)} total`, u.PAD + 28, ty + 168, PAL.dim);
+
+        u.card(u.PAD + tw + 24, ty, tw, 215, 'rgba(255,159,28,0.30)');
+        u.setFont(21, 700, MONO); u.txt('DIRECT HUMAN PROMPTS', u.PAD + tw + 52, ty + 48, PAL.dim);
+        u.setFont(58, 900, SANS); u.txt(fmt(humanPrompts * e), u.PAD + tw + 52, ty + 124, PAL.amber);
+        u.setFont(22, 600, MONO); u.txt(`${fmt(T.prompts_mobile || 0)} fired from mobile`, u.PAD + tw + 52, ty + 168, PAL.dim);
+      }
+    }
+  });
+
+  // 8. Fleet, Vault & Voice
+  defs.push({
+    id: '08-fleet-voice', label: '08 Fleet & Voice', dur: 3.8,
+    draw(ctx, W, H, p, t, isInsta) {
+      const u = makeCtxTools(ctx, W, H);
+      u.bgGrad('#1a1026', '#06080f', t);
+      u.chrome('FLEET & VOICE', 7, defs.length, isInsta);
+      const e = ease(p * 1.45);
+      const y0 = isInsta ? 200 : 270;
+      u.setFont(26, 700, MONO); u.txt('MULTI-MACHINE ORCHESTRATION', u.PAD, y0, PAL.lime);
+      u.setFont(isInsta ? 132 : 148, 900, SANS); u.txt(fmt((T.subagents_spawned || T.t3_threads || 0) * e), u.PAD - 6, y0 + 144, PAL.txt);
+      u.setFont(34, 700, SANS);
+      u.txt(`subagents spawned across ${fleet.length || 1} linked machines.`, u.PAD, y0 + 206, PAL.lime);
+
+      const cy = isInsta ? 460 : 570;
+      const tw = (u.CW - 24) / 2;
+      u.card(u.PAD, cy, tw, 200, 'rgba(196,255,61,0.28)');
+      u.setFont(21, 700, MONO); u.txt('MEMORY VAULT', u.PAD + 28, cy + 46, PAL.dim);
+      u.setFont(58, 900, SANS); u.txt(fmt((T.vault_total_records || 0) * e), u.PAD + 28, cy + 118, PAL.txt);
+      u.setFont(22, 600, MONO); u.txt('Markdown records on disk', u.PAD + 28, cy + 162, PAL.dim);
+
+      u.card(u.PAD + tw + 24, cy, tw, 200, 'rgba(255,159,28,0.28)');
+      u.setFont(21, 700, MONO); u.txt('TASKS & HOURS', u.PAD + tw + 52, cy + 46, PAL.dim);
+      u.setFont(58, 900, SANS); u.txt(T.sunsama_tasks ? `${T.sunsama_tasks}+` : fmt(T.t3_threads || 0), u.PAD + tw + 52, cy + 118, PAL.amber);
+      u.setFont(22, 600, MONO); u.txt(T.sunsama_hours ? `${T.sunsama_hours}h tracked` : 'Agent threads', u.PAD + tw + 52, cy + 162, PAL.dim);
+
+      const qy = cy + 230;
+      u.card(u.PAD, qy, u.CW, isInsta ? 260 : 310, 'rgba(255,61,129,0.34)');
+      u.setFont(22, 700, MONO); u.txt(`CAUGHT AT ${E.quote_time || 'DAWN'}`, u.PAD + 32, qy + 52, PAL.rose);
+      u.setFont(isInsta ? 42 : 48, 800, SANS);
+      u.wrap(`"${E.quote_text || E.one_line}"`, u.PAD + 32, qy + 120, u.CW - 64, isInsta ? 54 : 60, PAL.txt);
+
+      const py = qy + (isInsta ? 290 : 345);
+      const cp = (B.catchphrases || [])[0];
+      u.setFont(22, 700, MONO); u.txt('HOW YOU TALK TO MACHINES', u.PAD, py, PAL.dim);
+      u.setFont(30, 700, MONO);
+      u.txt(`${fmt(T.please || 0)} PLEASE   ·   ${fmt(T.thanks || 0)} THANKS   ·   ${fmt(T.lols || 0)} LOLS`, u.PAD, py + 48, PAL.cyan);
+      if (cp) {
+        u.setFont(26, 600, SANS);
+        u.txt(`Top catchphrase: "${cp[0]}" (${fmt(cp[1])}x)`, u.PAD, py + 96, PAL.txt);
+      }
+    }
+  });
+
+  // 9. Thermal Receipt (Finale + Duolingo provenance stamp)
+  defs.push({
+    id: '09-receipt', label: '09 Receipt', dur: 5.0,
+    draw(ctx, W, H, p, t, isInsta) {
+      const u = makeCtxTools(ctx, W, H);
+      u.bgGrad('#0f1428', '#150d20', t);
+      const x = isInsta ? 112 : 122;
+      const rw = W - x * 2;
+      const y0 = isInsta ? 128 : 270;
+      const rh = isInsta ? 1015 : 1145;
+      const pad = 48;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.48)'; ctx.fillRect(x + 14, y0 + 22, rw, rh);
+      ctx.fillStyle = PAL.paper; ctx.fillRect(x, y0, rw, rh);
+
+      // Serrated teeth top & bottom
+      const teeth = Math.round(rw / 28);
+      const tw = rw / teeth;
+      for (let i = 0; i < teeth; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x + i * tw, y0); ctx.lineTo(x + (i + 0.5) * tw, y0 - 14); ctx.lineTo(x + (i + 1) * tw, y0);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x + i * tw, y0 + rh); ctx.lineTo(x + (i + 0.5) * tw, y0 + rh + 14); ctx.lineTo(x + (i + 1) * tw, y0 + rh);
+        ctx.fill();
+      }
+
+      let y = y0 + 82;
+      const dash = () => {
+        ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(x + pad, y); ctx.lineTo(x + rw - pad, y); ctx.stroke();
+        ctx.setLineDash([]); y += 44;
+      };
+      u.setFont(46, 900, SANS); u.txt(`${(DATA.name || 'MY').toUpperCase()} ON DISK ${DATA.year}`, x + rw / 2, y, PAL.ink, 'center'); y += 36;
+      u.setFont(21, 600, MONO); u.txt('LOCAL-FIRST TELEMETRY RECEIPT', x + rw / 2, y, '#4a453c', 'center'); y += 32; dash();
+
+      const rows = [
+        ['VERIFIED TOKENS', shortNum(T.tokens_verified || 0)],
+        ['EST. API VALUE', `${usd(T.api_list_usd || 0)} (${T.arbitrage_multiplier || 0}X)`],
+        ['DIRECT PROMPTS', fmt(T.prompts_human || 0)],
+        [ghContribs > 0 ? 'GITHUB CONTRIBS' : 'LOCAL COMMITS', ghContribs > 0 ? `${fmt(ghContribs)} (${T.gh_streak || 0}D)` : fmt(T.git_commits || 0)],
+        ['LOCAL GIT LOC', `+${shortNum(T.git_lines_added || 0)} / -${shortNum(T.git_lines_deleted || 0)}`],
+        ['SHELL LEVERAGE', `${T.leverage_ratio || 0}X AGENT`],
+        [imsg.present ? 'TEXTS OUT / IN' : 'MERGED PRS', imsg.present ? `${shortNum(imsg.sent_count || 0)} / ${shortNum(imsg.received_count || 0)}` : fmt(T.gh_prs_merged || 0)],
+        [email.present ? `EMAILS (${email.accounts_count || 1} ACCTS)` : 'BROWSER VISITS', email.present ? `${shortNum(email.sent_count || 0)} / ${shortNum(email.received_count || 0)}` : `${fmt(browser.total_visits || 0)} (${fmt(browser.web_ai_visits || 0)} AI)`],
+      ];
+      rows.forEach(r => {
+        u.setFont(24, 600, MONO); u.txt(r[0], x + pad, y, PAL.ink);
+        u.setFont(24, 800, MONO); u.txt(r[1], x + rw - pad, y, PAL.ink, 'right');
+        y += isInsta ? 48 : 54;
+      });
+      y -= 4; dash();
+
+      u.setFont(20, 700, MONO); u.txt('ARCHETYPE', x + pad, y, '#595349'); y += 44;
+      u.setFont(38, 900, SANS); u.txt(E.persona.toUpperCase(), x + pad, y, PAL.ink); y += 48; dash();
+
+      // Deterministic barcode
+      let s = 1337;
+      const rn = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+      for (let bx = x + pad; bx < x + rw - pad - 4;) {
+        const bw = 2 + Math.floor(rn() * 6);
+        ctx.fillStyle = PAL.ink; ctx.fillRect(bx, y - 10, bw, 68);
+        bx += bw + 2 + Math.floor(rn() * 5);
+      }
+      y += 90;
+      u.setFont(21, 700, MONO); u.txt('YEARONDISK.COM · 100% LOCAL · ZERO UPLOADS', x + rw / 2, y, PAL.ink, 'center');
+
+      // Provenance stamp directly beneath floating card (Duolingo ref)
+      u.setFont(21, 600, MONO);
+      u.txt(`VERIFIED ON DISK THROUGH ${genDate()}`, W / 2, y0 + rh + 66, PAL.dim, 'center');
+    }
+  });
+
+  return defs;
+}
+
+let SLIDES = buildSlideDefs();
+
+// Offline procedural Web Audio synth beat (zero audio files)
+class SynthBeat {
+  constructor() { this.ctx = null; this.dest = null; this.timer = null; this.step = 0; this.on = false; }
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.24;
+    this.master.connect(this.ctx.destination);
+    this.dest = this.ctx.createMediaStreamDestination();
+    this.master.connect(this.dest);
+  }
+  start() {
+    this.init(); if (!this.ctx || this.on) return;
+    this.ctx.resume(); this.on = true;
+    const notes = [110, 110, 146.83, 130.81, 110, 110, 164.81, 146.83];
+    const tick = () => {
+      if (!this.on) return;
+      const now = this.ctx.currentTime;
+      const s = this.step++;
+      if (s % 4 === 0) {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.frequency.setValueAtTime(130, now); o.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+        g.gain.setValueAtTime(0.42, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 0.17);
+      }
+      if (s % 2 === 0) {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(notes[Math.floor(s / 2) % notes.length], now);
+        g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 0.24);
+      }
+    };
+    tick();
+    this.timer = setInterval(tick, 140);
+  }
+  stop() { this.on = false; if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+}
+const synth = new SynthBeat();
+
+// Stage Player State
+let stageMode = 'story'; // 'story' | 'insta' | 'receipt'
+let slideIdx = 0;
+let slideStart = performance.now() - 2600;
+let paused = false;
+let recording = false;
+
+const stageCanvas = $('stageCanvas');
+const stageCtx = stageCanvas.getContext('2d');
+
+function setStageMode(mode) {
+  stageMode = mode;
+  document.querySelectorAll('.switcher button').forEach(b => {
+    b.setAttribute('aria-selected', String(b.dataset.mode === mode));
+  });
+  const frame = $('stageFrame');
+  frame.className = 'stage-frame mode-' + mode;
+  if (mode === 'story') {
+    stageCanvas.width = 1080; stageCanvas.height = 1920;
+    $('stageProg').classList.remove('hide');
+  } else {
+    stageCanvas.width = 1080; stageCanvas.height = 1350;
+    if (mode === 'receipt') {
+      slideIdx = SLIDES.length - 1;
+      $('stageProg').classList.add('hide');
+    } else {
+      $('stageProg').classList.remove('hide');
+    }
+  }
+  slideStart = performance.now();
+  drawStage(performance.now());
+}
+
+function rebuildProg() {
+  const prog = $('stageProg');
+  prog.textContent = '';
+  SLIDES.forEach((_, i) => {
+    const el = document.createElement('i');
+    const b = document.createElement('b');
+    el.appendChild(b);
+    el.onclick = () => { slideIdx = i; slideStart = performance.now(); drawStage(performance.now()); };
+    prog.appendChild(el);
+  });
+}
+
+function drawStage(now) {
+  const slide = SLIDES[slideIdx] || SLIDES[0];
+  const isInsta = stageMode !== 'story';
+  const durMs = (slide.dur || 4) * 1000;
+  let elapsed = paused || isInsta ? durMs : (now - slideStart);
+  if (!paused && !isInsta && elapsed >= durMs) {
+    slideIdx = (slideIdx + 1) % SLIDES.length;
+    slideStart = now;
+    elapsed = 0;
+  }
+  const p = isInsta ? 1 : clamp(elapsed / durMs, 0, 1);
+  SLIDES[slideIdx].draw(stageCtx, stageCanvas.width, stageCanvas.height, p, now / 1000, isInsta);
+
+  const bars = $('stageProg').querySelectorAll('b');
+  bars.forEach((b, i) => {
+    b.style.transform = `scaleX(${i < slideIdx ? 1 : i > slideIdx ? 0 : p})`;
+  });
+  $('stageCounter').textContent = `${String(slideIdx + 1).padStart(2, '0')} / ${String(SLIDES.length).padStart(2, '0')} · ${SLIDES[slideIdx].label}`;
+}
+
+function tick(now) {
+  if (!document.body.classList.contains('render-mode')) {
+    drawStage(now);
+    requestAnimationFrame(tick);
+  }
+}
+
+function buildCaptionText() {
+  const imsg = S.imessage || {};
+  const email = S.email || {};
+  const lines = [
+    `${DATA.name ? DATA.name + "'s " : "My "}Year on Disk ${DATA.year}: ${E.persona}`,
+    '',
+    `-> ${shortNum(T.tokens_verified || 0)} verified tokens processed locally`,
+    `-> ${usd(T.api_list_usd || 0)} est. list API value (${T.arbitrage_multiplier || 0}x subscription arbitrage)`,
+    T.gh_contributions ? `-> ${fmt(T.gh_contributions)} GitHub contributions (${T.gh_streak || 0}-day streak, ${fmt(T.gh_prs_merged || 0)} merged PRs)` : `-> ${fmt(T.git_commits || 0)} local Git commits across ${fmt(T.git_repos || 0)} repos`,
+    T.git_lines_added ? `-> +${shortNum(T.git_lines_added)} / -${shortNum(T.git_lines_deleted || 0)} local Git LOC` : null,
+    imsg.present ? `-> Texts: ${fmt(imsg.sent_count || 0)} sent / ${fmt(imsg.received_count || 0)} received` : null,
+    email.present ? `-> Emails (${email.accounts_count || 1} accounts): ${fmt(email.sent_count || 0)} sent / ${fmt(email.received_count || 0)} received` : null,
+    T.leverage_ratio ? `-> ${T.leverage_ratio}x agent-to-human shell leverage (${fmt(T.shell_commands || 0)} agent cmds)` : null,
+    `-> Peak hour: ${hourLabel(B.peak_hour ?? 6)} (${B.dawn_share_pct || 0}% before 8 AM)`,
+    '',
+    'Mined 100% offline from local disk logs. Zero uploads, zero OAuth.',
+    'Run yours at yearondisk.com',
+  ].filter(v => v !== null);
+  return lines.join('\n');
+}
+
+function renderSiteContent() {
+  SLIDES = buildSlideDefs();
+  if (slideIdx >= SLIDES.length) slideIdx = 0;
+  rebuildProg();
+
+  $('navBrand').textContent = DATA.name ? `${DATA.name} · Year on Disk` : 'Year on Disk';
+  $('navYear').textContent = String(DATA.year);
+  $('heroBadge').textContent = `YEAR ON DISK · ${DATA.year}`;
+  $('heroOwner').textContent = DATA.name ? `${DATA.name.toUpperCase()} · LOCAL TELEMETRY` : 'LOCAL TELEMETRY';
+  $('heroTitle').textContent = E.persona;
+  $('heroLead').textContent = `${E.persona_line} ${E.one_line}`;
+
+  const prov = $('provenanceLine');
+  prov.textContent = '';
+  const s1 = document.createElement('span'); s1.textContent = `Verified on disk through ${genDate()}`;
+  const s2 = document.createElement('strong'); s2.textContent = '100% local · Zero uploads';
+  prov.append(s1, document.createTextNode(' · '), s2);
+  $('footStamp').textContent = `Generated locally ${genDate()}`;
+
+  // 1. Amplitude 4-card KPI Strip
+  const kpiData = [
+    { val: shortNum(T.tokens_verified || 0), cls: 'c-ink', label: 'Verified tokens', note: `${T.cache_hit_pct || 0}% prompt cache hit rate` },
+    { val: usd(T.api_list_usd || 0), cls: 'c-amber', label: 'Est. list API value', note: `${T.arbitrage_multiplier || 0}x vs ~${usd(T.annual_sub_usd || 4800)}/yr subs` },
+    { val: fmt(T.gh_contributions || T.git_commits || 0), cls: 'c-teal', label: T.gh_contributions ? 'GitHub contributions' : 'Local Git commits', note: T.gh_contributions ? `${T.gh_streak || 0}d streak · ${fmt(T.gh_prs_merged || 0)} merged PRs` : `${fmt(T.git_repos || 0)} active repos` },
+    { val: `+${shortNum(T.git_lines_added || 0)}`, cls: 'c-blue', label: 'Local Git lines added', note: `-${shortNum(T.git_lines_deleted || 0)} deleted · ${fmt(T.git_commits || 0)} commits` },
+  ];
+  const kpiStrip = $('kpiStrip');
+  kpiStrip.textContent = '';
+  kpiData.forEach(k => {
+    const card = document.createElement('div'); card.className = 'kpi-card';
+    const v = document.createElement('div'); v.className = 'kpi-val ' + k.cls; v.textContent = k.val;
+    const l = document.createElement('div'); l.className = 'kpi-label'; l.textContent = k.label;
+    const n = document.createElement('div'); n.className = 'kpi-note'; n.textContent = k.note;
+    card.append(v, l, n); kpiStrip.appendChild(card);
+  });
+
+  // 2. Paired Compute Hero + Ranked Models Table (Amplitude pattern)
+  const ch = $('computeHeroPanel');
+  ch.textContent = '';
+  const chH = document.createElement('h3'); chH.textContent = "The bill you didn't pay";
+  const chSpan = document.createElement('span'); chSpan.textContent = `${T.arbitrage_multiplier || 0}X ARBITRAGE`;
+  chH.appendChild(chSpan);
+  const chBig = document.createElement('div'); chBig.className = 'big-hero-num'; chBig.style.color = PAL.lime; chBig.textContent = usd(T.api_list_usd || 0);
+  const chSub = document.createElement('div'); chSub.className = 'big-hero-sub';
+  const gemPart = (T.tokens_gemini || 0) > 0 ? ` · Gemini / Nova ${shortNum(T.tokens_gemini)} (${usd(T.api_gemini_usd || 0)})` : '';
+  chSub.textContent = `Claude ${shortNum(T.tokens_claude_full || 0)} (${usd(T.api_claude_usd || 0)}) · Codex ${shortNum(T.tokens_codex || 0)} (${usd(T.api_codex_usd || 0)})${gemPart}. Priced honestly with cache reads at 10% of input.`;
+  const mw = document.createElement('div'); mw.className = 'meter-wrap';
+  const mh = document.createElement('div'); mh.className = 'meter-head';
+  const ml = document.createElement('span'); ml.textContent = 'Prompt cache efficiency';
+  const mr = document.createElement('span'); mr.textContent = `${T.cache_hit_pct || 0}%`;
+  mh.append(ml, mr);
+  const mt = document.createElement('div'); mt.className = 'meter-track';
+  const mf = document.createElement('div'); mf.className = 'meter-fill'; mf.style.width = `${clamp(T.cache_hit_pct || 0, 4, 100)}%`;
+  mt.appendChild(mf); mw.append(mh, mt);
+  ch.append(chH, chBig, chSub, mw);
+
+  const mp = $('modelsTablePanel');
+  mp.textContent = '';
+  const mpH = document.createElement('h3'); mpH.textContent = 'Top frontier models';
+  const mpSpan = document.createElement('span'); mpSpan.textContent = 'TOKENS VERIFIED';
+  mpH.appendChild(mpSpan);
+  const rl = document.createElement('div'); rl.className = 'rank-list';
+  const models = (B.top_models || []).slice(0, 6);
+  const maxM = Math.max(1, ...(models.map(m => m[1])));
+  const barColors = ['#0e1118', '#d95d00', '#0b7a6b', '#1d4ed8', '#7c3aed', '#db2777'];
+  models.forEach((m, i) => {
+    const row = document.createElement('div'); row.className = 'rank-row';
+    const meta = document.createElement('div'); meta.className = 'rank-meta';
+    const rn = document.createElement('span'); rn.className = 'rank-name'; rn.textContent = m[0];
+    const rv = document.createElement('span'); rv.className = 'rank-val'; rv.textContent = shortNum(m[1]);
+    meta.append(rn, rv);
+    const bar = document.createElement('div'); bar.className = 'rank-bar';
+    const fill = document.createElement('div'); fill.className = 'rank-fill';
+    fill.style.width = `${Math.max(3, (m[1] / maxM) * 100)}%`;
+    fill.style.background = barColors[i % barColors.length];
+    bar.appendChild(fill); row.append(meta, bar); rl.appendChild(row);
+  });
+  mp.append(mpH, rl);
+
+  const synths = Object.entries(B.prompts_by_synth || {});
+  if (synths.length) {
+    const sr = document.createElement('div'); sr.className = 'synth-row';
+    const pcts = pctSplit(synths.map(s => s[1]));
+    synths.forEach((s, idx) => {
+      const box = document.createElement('div'); box.className = 'synth-box';
+      const b = document.createElement('b'); b.textContent = `${pcts[idx]}%`;
+      const sm = document.createElement('small'); sm.textContent = `${s[0]} · ${fmt(s[1])}`;
+      box.append(b, sm); sr.appendChild(box);
+    });
+    mp.appendChild(sr);
+  }
+
+  // 3. Rhythm: Interactive 52-week GitHub Heatmap + 24-hour Clock
+  $('rhythmSub').textContent = `Peak hour at ${hourLabel(B.peak_hour ?? 6)} (${B.dawn_share_pct || 0}% dawn share), busiest on ${B.busiest_day || 'Sunday'}, with ${fmt(T.prompts_mobile || 0)} prompts dispatched from mobile.`;
+  const hmp = $('heatmapPanel');
+  hmp.textContent = '';
+  const hmH = document.createElement('h3'); hmH.textContent = '52-week GitHub matrix';
+  const hmSpan = document.createElement('span'); hmSpan.textContent = `${fmt(T.gh_contributions || 0)} TOTAL`;
+  hmH.appendChild(hmSpan);
+  const hmw = document.createElement('div'); hmw.className = 'heatmap-wrap';
+  const hmg = document.createElement('div'); hmg.className = 'heatmap-grid';
+  const cal = Array.isArray(S.github_calendar) ? S.github_calendar : [];
+  const statusEl = document.createElement('div'); statusEl.className = 'hm-status';
+  const hoverTxt = document.createElement('span'); hoverTxt.textContent = `Peak day: ${T.gh_peak_day_date || 'N/A'} (${fmt(T.gh_peak_day_count || 0)} contribs). Hover any square.`;
+  cal.forEach(d => {
+    const cnt = d.contributionCount || d.count || 0;
+    const cell = document.createElement('div');
+    cell.className = 'hm-cell' + (cnt >= 150 ? ' hm-l4' : cnt >= 60 ? ' hm-l3' : cnt >= 20 ? ' hm-l2' : cnt > 0 ? ' hm-l1' : '');
+    cell.onmouseenter = () => { hoverTxt.textContent = `${d.date}: ${fmt(cnt)} contributions`; };
+    hmg.appendChild(cell);
+  });
+  hmw.appendChild(hmg);
+  const leg = document.createElement('div'); leg.className = 'hm-legend';
+  leg.append(document.createTextNode('Less '));
+  ['rgba(14,17,24,.07)', '#9be9a8', '#40c463', '#216e39', '#d95d00'].forEach(col => {
+    const i = document.createElement('i'); i.style.background = col; leg.appendChild(i);
+  });
+  leg.append(document.createTextNode(' More'));
+  statusEl.append(hoverTxt, leg);
+  hmp.append(hmH, hmw, statusEl);
+
+  const clp = $('clockPanel');
+  clp.textContent = '';
+  const clH = document.createElement('h3'); clH.textContent = '24-hour prompt clock';
+  const clSpan = document.createElement('span'); clSpan.textContent = `PEAK ${hourLabel(B.peak_hour ?? 6)}`;
+  clH.appendChild(clSpan);
+  const cb = document.createElement('div'); cb.className = 'clock-bars';
+  const hrs = B.by_hour_prompts || Array(24).fill(0);
+  const maxH = Math.max(1, ...hrs);
+  hrs.forEach((v, h) => {
+    const col = document.createElement('div'); col.className = 'clock-col';
+    const bar = document.createElement('div');
+    bar.className = 'clock-bar' + (h === (B.peak_hour ?? 6) ? ' peak' : (h >= 4 && h <= 7 ? ' dawn' : ''));
+    bar.style.height = `${Math.max(4, (v / maxH) * 100)}%`;
+    bar.title = `${hourLabel(h)}: ${fmt(v)} prompts`;
+    col.appendChild(bar); cb.appendChild(col);
+  });
+  const clLbls = document.createElement('div'); clLbls.className = 'clock-labels';
+  ['12a', '4a', '8a', '12p', '4p', '8p', '11p'].forEach(l => {
+    const s = document.createElement('span'); s.textContent = l; clLbls.appendChild(s);
+  });
+  clp.append(clH, cb, clLbls);
+
+  // 4. Machine & Craft 3-column bento
+  const mg = $('machineGrid'); mg.textContent = '';
+  const shell = S.shell || {};
+  const browser = S.browser || {};
+  const fleet = Array.isArray(S.fleet) ? S.fleet : [];
+
+  const c1 = document.createElement('div'); c1.className = 'panel';
+  c1.innerHTML = '';
+  const c1h = document.createElement('h3'); c1h.textContent = 'Shell leverage';
+  const c1s = document.createElement('span'); c1s.textContent = `${T.leverage_ratio || 0}X AGENT`;
+  c1h.appendChild(c1s);
+  const c1g = document.createElement('div'); c1g.className = 'stat-mini-grid';
+  [
+    [fmt(T.shell_commands || 0), 'Agent commands'],
+    [fmt(T.human_shell_commands || 0), 'Human commands'],
+    [fmt(shell.sudo_count || 0), 'sudo invocations'],
+    [fmt(shell.rm_rf_count || 0), 'rm -rf runs'],
+  ].forEach(it => {
+    const box = document.createElement('div'); box.className = 'stat-mini';
+    const b = document.createElement('b'); b.textContent = it[0];
+    const sm = document.createElement('small'); sm.textContent = it[1];
+    box.append(b, sm); c1g.appendChild(box);
+  });
+  c1.append(c1h, c1g);
+
+  const c2 = document.createElement('div'); c2.className = 'panel';
+  const imsg = S.imessage || {};
+  const email = S.email || {};
+  const amp = (T.words_you || 0) > 0 ? Math.round((T.words_back_est || 0) / T.words_you) : 0;
+  const c2h = document.createElement('h3'); c2h.textContent = 'Humans vs. AI comms';
+  const c2s = document.createElement('span'); c2s.textContent = (imsg.present || email.present) ? `${email.accounts_count || 1} ACCTS + SMS` : `${amp}X AMPLIFICATION`;
+  c2h.appendChild(c2s);
+  const c2g = document.createElement('div'); c2g.className = 'stat-mini-grid';
+  const localVsWeb = (browser.web_ai_visits || 0) > 0 ? ((T.prompts_human || 0) / browser.web_ai_visits).toFixed(1) + 'x' : 'N/A';
+  const c2Stats = (imsg.present || email.present) ? [
+    [fmt(imsg.sent_count || 0), `Texts sent · ${fmt(imsg.received_count || 0)} recv`],
+    [fmt(email.sent_count || 0), `Emails sent · ${fmt(email.received_count || 0)} recv`],
+    [fmt(T.prompts_human || 0), `AI prompts · ${fmt(T.prompts_agent_to_agent || 0)} A2A`],
+    [`${amp}x`, `Words back · ${localVsWeb} CLI vs Web`],
+  ] : [
+    [fmt(T.prompts_human || 0), 'Human -> AI prompts'],
+    [fmt(T.prompts_agent_to_agent || 0), 'Agent -> Agent msgs'],
+    [`${amp}x`, `${shortNum(T.words_you || 0)} in -> ${shortNum(T.words_back_est || 0)} out`],
+    [localVsWeb, `CLI vs ${fmt(browser.web_ai_visits || 0)} Web AI`],
+  ];
+  c2Stats.forEach(it => {
+    const box = document.createElement('div'); box.className = 'stat-mini';
+    const b = document.createElement('b'); b.textContent = it[0];
+    const sm = document.createElement('small'); sm.textContent = it[1];
+    box.append(b, sm); c2g.appendChild(box);
+  });
+  c2.append(c2h, c2g);
+
+  const c3 = document.createElement('div'); c3.className = 'panel';
+  const c3h = document.createElement('h3'); c3h.textContent = 'Linked fleet & vault';
+  const c3s = document.createElement('span'); c3s.textContent = `${fleet.length || 1} NODES`;
+  c3h.appendChild(c3s);
+  const fl = document.createElement('div'); fl.className = 'fleet-list';
+  (fleet.length ? fleet.slice(0, 4) : [{ name: 'Local machine', role: 'Primary workstation' }]).forEach(node => {
+    const row = document.createElement('div'); row.className = 'fleet-item';
+    const n = document.createElement('span'); n.className = 'fleet-name';
+    const dot = document.createElement('span'); dot.className = 'fleet-dot';
+    n.append(dot, document.createTextNode(node.name));
+    const r = document.createElement('span'); r.className = 'fleet-role'; r.textContent = node.role || '';
+    row.append(n, r); fl.appendChild(row);
+  });
+  const vNote = document.createElement('div');
+  vNote.style.cssText = 'margin-top:12px;font-family:var(--mono);font-size:0.76rem;color:var(--muted)';
+  vNote.textContent = `${fmt(T.vault_total_records || 0)} vault notes · ${fmt(T.subagents_spawned || 0)} subagents` + (T.sunsama_tasks ? ` · ${T.sunsama_tasks}+ tasks (${T.sunsama_hours}h)` : '');
+  c3.append(c3h, fl, vNote);
+  mg.append(c1, c2, c3);
+
+  // 5. Voice & Big Ideas
+  const vg = $('voiceGrid'); vg.textContent = '';
+  const qb = document.createElement('div'); qb.className = 'quote-box';
+  const qt = document.createElement('div'); qt.className = 'quote-time'; qt.textContent = `CAUGHT ON DISK · ${E.quote_time || 'DAWN'}`;
+  const qx = document.createElement('div'); qx.className = 'quote-text'; qx.textContent = `"${E.quote_text || E.one_line}"`;
+  const qm = document.createElement('div'); qm.style.cssText = 'font-family:var(--mono);font-size:0.78rem;color:#9db0d8';
+  const cp = (B.catchphrases || [])[0];
+  qm.textContent = `${fmt(T.please || 0)} please · ${fmt(T.thanks || 0)} thanks · ${fmt(T.lols || 0)} lols` + (cp ? ` · Top phrase: "${cp[0]}" (${fmt(cp[1])}x)` : '');
+  qb.append(qt, qx, qm);
+
+  const ib = document.createElement('div'); ib.className = 'panel';
+  const ibh = document.createElement('h3'); ibh.textContent = 'Defining threads of ' + DATA.year;
+  const il = document.createElement('div'); il.className = 'idea-list';
+  (E.big_ideas && E.big_ideas.length ? E.big_ideas : [E.one_line]).forEach((idea, idx) => {
+    const row = document.createElement('div'); row.className = 'idea-row';
+    const num = document.createElement('span'); num.className = 'idea-num'; num.textContent = '0' + (idx + 1);
+    const txt = document.createElement('span'); txt.textContent = idea;
+    row.append(num, txt); il.appendChild(row);
+  });
+  ib.append(ibh, il);
+  vg.append(qb, ib);
+
+  // 6. Instagram 4:5 Carousel Gallery
+  const strip = $('instaStrip'); strip.textContent = '';
+  SLIDES.forEach((s, i) => {
+    const wrap = document.createElement('div'); wrap.className = 'insta-thumb';
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
+    s.draw(cv.getContext('2d'), 1080, 1350, 1, i * 1.1, true);
+    cv.onclick = () => { setStageMode('insta'); slideIdx = i; drawStage(performance.now()); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    const bar = document.createElement('div'); bar.className = 'insta-thumb-bar';
+    const lbl = document.createElement('span'); lbl.className = 'insta-thumb-label'; lbl.textContent = s.label;
+    const dl = document.createElement('button'); dl.className = 'insta-thumb-dl'; dl.textContent = 'PNG';
+    dl.onclick = () => downloadCanvas(cv, `yearondisk-${DATA.year}-${s.id}.png`);
+    bar.append(lbl, dl); wrap.append(cv, bar); strip.appendChild(wrap);
+  });
+
+  $('captionPre').textContent = buildCaptionText();
+  drawStage(performance.now());
+}
+
+function downloadCanvas(cv, filename) {
+  const a = document.createElement('a');
+  a.download = filename;
+  a.href = cv.toDataURL('image/png');
+  a.click();
+}
+
+// Wire interactive controls
+document.querySelectorAll('.switcher button').forEach(btn => {
+  btn.onclick = () => setStageMode(btn.dataset.mode);
+});
+$('stageCanvas').onclick = () => { slideIdx = (slideIdx + 1) % SLIDES.length; slideStart = performance.now(); drawStage(performance.now()); };
+$('prevBtn').onclick = () => { slideIdx = (slideIdx - 1 + SLIDES.length) % SLIDES.length; slideStart = performance.now(); drawStage(performance.now()); };
+$('nextBtn').onclick = () => { slideIdx = (slideIdx + 1) % SLIDES.length; slideStart = performance.now(); drawStage(performance.now()); };
+$('pauseBtn').onclick = () => {
+  paused = !paused;
+  $('pauseBtn').textContent = paused ? 'Play' : 'Pause';
+  if (!paused) slideStart = performance.now();
+};
+$('soundBtn').onclick = () => {
+  if (synth.on) { synth.stop(); $('soundBtn').textContent = 'Sound: Off'; $('soundBtn').classList.remove('on'); }
+  else { synth.start(); $('soundBtn').textContent = 'Sound: On'; $('soundBtn').classList.add('on'); }
+};
+$('dlCurrentPng').onclick = () => {
+  const suffix = stageMode === 'story' ? 'story-9x16' : (stageMode === 'receipt' ? 'receipt' : 'insta-4x5');
+  downloadCanvas(stageCanvas, `yearondisk-${DATA.year}-${SLIDES[slideIdx].id}-${suffix}.png`);
+};
+$('dlAllInstaBtn').onclick = () => {
+  const tmp = document.createElement('canvas'); tmp.width = 1080; tmp.height = 1350;
+  const tc = tmp.getContext('2d');
+  SLIDES.forEach((s, idx) => {
+    setTimeout(() => {
+      s.draw(tc, 1080, 1350, 1, idx * 1.1, true);
+      downloadCanvas(tmp, `yearondisk-${DATA.year}-${s.id}.png`);
+    }, idx * 220);
+  });
+};
+$('copyCaptionBtn').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(buildCaptionText());
+    $('copyCaptionMsg').textContent = 'Copied to clipboard';
+    setTimeout(() => { $('copyCaptionMsg').textContent = ''; }, 2400);
+  } catch {
+    $('copyCaptionMsg').textContent = 'Select and copy the text below';
+  }
+};
+
+// In-browser 9:16 Video Recorder
+$('recordFullBtn').onclick = () => {
+  if (recording) return;
+  setStageMode('story');
+  paused = false; $('pauseBtn').textContent = 'Pause';
+  slideIdx = 0; slideStart = performance.now();
+  const wasSound = synth.on;
+  if (!wasSound) synth.start();
+  const tracks = [...stageCanvas.captureStream(30).getVideoTracks()];
+  if (synth.dest) tracks.push(...synth.dest.stream.getAudioTracks());
+  const mime = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+  if (!window.MediaRecorder) { alert('MediaRecorder not supported in this browser. Use the CLI MP4 output instead.'); return; }
+  const rec = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : {});
+  const chunks = [];
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    recording = false; $('stageRec').classList.add('hide');
+    if (!wasSound) synth.stop();
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(chunks, { type: mime || 'video/webm' }));
+    a.download = `yearondisk-${DATA.year}-9x16.${ext}`;
+    a.click();
+  };
+  recording = true; $('stageRec').classList.remove('hide');
+  rec.start();
+  const totalMs = SLIDES.reduce((a, s) => a + (s.dur || 4) * 1000, 0);
+  setTimeout(() => rec.stop(), totalMs);
+};
+
+// Review & Redact Modal
+const EDIT_SCHEMA = [
+  ['name', 'Display Name', () => DATA.name || '', v => { DATA.name = v; }],
+  ['persona', 'Archetype Title', () => E.persona || '', v => { E.persona = v; }],
+  ['persona_line', 'Archetype Subtitle', () => E.persona_line || '', v => { E.persona_line = v; }],
+  ['quote_time', 'Quote Timestamp', () => E.quote_time || '', v => { E.quote_time = v; }],
+  ['quote_text', 'Featured Quote (leave blank to hide)', () => E.quote_text || '', v => { E.quote_text = v; }],
+];
+$('openEditBtn').onclick = () => {
+  const wrap = $('editFields'); wrap.textContent = '';
+  EDIT_SCHEMA.forEach(([key, label, get]) => {
+    const f = document.createElement('div'); f.className = 'field';
+    const l = document.createElement('label'); l.textContent = label; l.htmlFor = 'ef_' + key;
+    const inp = document.createElement('input'); inp.id = 'ef_' + key; inp.value = get();
+    f.append(l, inp); wrap.appendChild(f);
+  });
+  $('editModal').classList.remove('hide');
+};
+$('closeEditBtn').onclick = () => $('editModal').classList.add('hide');
+$('applyEditBtn').onclick = () => {
+  EDIT_SCHEMA.forEach(([key, , , set]) => set($('ef_' + key).value.trim()));
+  $('editModal').classList.add('hide');
+  renderSiteContent();
+};
+
+// Headless Deterministic Render API (used by scripts/render_pack.py for MP4 + 4:5 PNGs)
+const renderCanvas = $('renderCanvas');
+const renderCtx = renderCanvas.getContext('2d');
+const offA = document.createElement('canvas'); offA.width = 1080; offA.height = 1920;
+const offB = document.createElement('canvas'); offB.width = 1080; offB.height = 1920;
+
+window.__YOD_META = () => ({
+  count: SLIDES.length,
+  slides: SLIDES.map(s => ({ id: s.id, label: s.label, dur: s.dur })),
+  totalDuration: SLIDES.reduce((a, s) => a + s.dur, 0),
+  caption: buildCaptionText(),
+});
+
+window.__YOD_RENDER_INSTA = (idx) => {
+  document.body.classList.add('render-mode');
+  renderCanvas.width = 1080; renderCanvas.height = 1350;
+  const s = SLIDES[idx];
+  s.draw(renderCtx, 1080, 1350, 1, idx * 1.1, true);
+  return renderCanvas.toDataURL('image/png');
+};
+
+window.__YOD_RENDER_VIDEO_FRAME = (tSec) => {
+  document.body.classList.add('render-mode');
+  if (renderCanvas.width !== 1080 || renderCanvas.height !== 1920) {
+    renderCanvas.width = 1080; renderCanvas.height = 1920;
+  }
+  let acc = 0, idx = SLIDES.length - 1, localT = 0;
+  for (let i = 0; i < SLIDES.length; i++) {
+    if (tSec < acc + SLIDES[i].dur || i === SLIDES.length - 1) {
+      idx = i; localT = Math.max(0, tSec - acc); break;
+    }
+    acc += SLIDES[i].dur;
+  }
+  const slide = SLIDES[idx];
+  const p = clamp(localT / slide.dur, 0, 1);
+  const xfade = 0.35;
+  if (idx > 0 && localT < xfade) {
+    const prev = SLIDES[idx - 1];
+    prev.draw(offA.getContext('2d'), 1080, 1920, 1, tSec, false);
+    slide.draw(offB.getContext('2d'), 1080, 1920, p, tSec, false);
+    renderCtx.clearRect(0, 0, 1080, 1920);
+    renderCtx.globalAlpha = 1;
+    renderCtx.drawImage(offA, 0, 0);
+    renderCtx.globalAlpha = ease(localT / xfade);
+    renderCtx.drawImage(offB, 0, 0);
+    renderCtx.globalAlpha = 1;
+  } else {
+    slide.draw(renderCtx, 1080, 1920, p, tSec, false);
+  }
+  // Draw sleek top story progress bars into video frame
+  const gap = 8, left = 40, right = 40, barY = 44, barH = 7;
+  const bw = (1080 - left - right - gap * (SLIDES.length - 1)) / SLIDES.length;
+  for (let i = 0; i < SLIDES.length; i++) {
+    const bx = left + i * (bw + gap);
+    renderCtx.fillStyle = 'rgba(255,255,255,0.22)';
+    renderCtx.fillRect(bx, barY, bw, barH);
+    const fill = i < idx ? 1 : (i === idx ? p : 0);
+    if (fill > 0) {
+      renderCtx.fillStyle = '#ffffff';
+      renderCtx.fillRect(bx, barY, bw * fill, barH);
+    }
+  }
+  return renderCanvas.toDataURL('image/jpeg', 0.92);
+};
+
+renderSiteContent();
+if (!new URLSearchParams(location.search).has('render')) {
+  requestAnimationFrame(tick);
+} else {
+  document.body.classList.add('render-mode');
+}
+</script>
+</body>
+</html>

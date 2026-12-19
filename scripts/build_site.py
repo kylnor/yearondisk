@@ -2207,7 +2207,7 @@ function buildWideScenes() {
         ctx.textAlign = 'left'; ctx.fillText(fmt((ghContribs || T.git_commits || 0) * e), lx - 4, ly + 146);
 
         const statCards = [
-          ['STREAK', `${T.gh_streak || T.git_streak || 0} DAYS`, PAL.lime],
+          ['STREAK', `${T.gh_streak || T.git_streak || 0}d`, PAL.lime],
           ['MERGED PRS', fmt(T.gh_prs_merged || T.linked_prs || 0), PAL.cyan],
           ['LOCAL GIT LOC', `+${shortNum(T.git_lines_added || 0)}`, PAL.amber],
           ['PEAK DAY', `${fmt(T.gh_peak_day_count || 0)}`, '#ff7ab6'],
@@ -2271,7 +2271,7 @@ function buildWideScenes() {
 
         glassTile(ctx, u, lx, ly + 356, 620, 326, 'rgba(196,255,61,0.34)');
         u.setFont(20, 700, MONO); u.txt('WORD AMPLIFICATION RATIO', lx + 32, ly + 408, '#9aa8c7');
-        u.setFont(96, 900, SANS); u.txt(`${fmt(amp * e)}x BACK`, lx + 32, ly + 516, PAL.lime);
+        u.setFont(84, 900, SANS); u.txt(`${fmt(amp * e)}x BACK`, lx + 32, ly + 508, PAL.lime);
         u.setFont(24, 500, SANS);
         u.wrap(`${shortNum(T.words_you || 0)} words typed into AI returned ${shortNum(T.words_back_est || 0)} words of code, reasoning, and prose.`, lx + 32, ly + 576, 556, 34, '#d1dbf2');
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Year on Disk · Local-first AI year in review</title>
 <link rel="canonical" href="https://yearondisk.com/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -25,91 +25,108 @@
   --accent:#d95d00;
   --accent-hover:#b84d00;
   --stage:#07090f;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
   --sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:ui-monospace,'SFMono-Regular','JetBrains Mono',Menlo,Consolas,monospace;
-  --text-h2:clamp(1.65rem,2.6vw,2.15rem);
+  --text-h2:clamp(1.6rem,2.6vw,2.15rem);
   --text-body:1rem;
   --text-sm:0.875rem;
 }
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;overflow-x:clip;-webkit-text-size-adjust:100%}
 body{
   background:var(--bg);
   color:var(--ink);
   font-family:var(--sans);
   font-size:var(--text-body);
   line-height:1.55;
+  overflow-x:clip;
   font-variant-numeric:tabular-nums;
   -webkit-font-smoothing:antialiased;
 }
-a{color:inherit;text-decoration:none}
-button{font:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none;touch-action:manipulation}
+button{
+  font:inherit;cursor:pointer;touch-action:manipulation;
+  transition:transform 160ms var(--ease-out),background-color 160ms ease,color 160ms ease,border-color 160ms ease;
+}
+button:active{transform:scale(0.97);transition:transform 100ms var(--ease-out)}
 
 .container{max-width:1080px;margin:0 auto;padding:0 24px}
 
-/* Single-line top header */
+/* Single-line top header (iOS safe-area aware) */
 header{
   position:sticky;top:0;z-index:20;
-  background:rgba(246,244,238,.92);
-  backdrop-filter:blur(10px);
+  padding-top:env(safe-area-inset-top,0px);
+  background:rgba(246,244,238,.88);
+  -webkit-backdrop-filter:saturate(180%) blur(16px);
+  backdrop-filter:saturate(180%) blur(16px);
   border-bottom:1px solid var(--rule);
 }
 .nav{
-  height:60px;display:flex;align-items:center;justify-content:space-between;gap:20px;
+  height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px;
 }
 .brand{
-  font-weight:800;font-size:1.15rem;letter-spacing:-.03em;
-  display:flex;align-items:center;gap:10px;
+  font-weight:800;font-size:1.12rem;letter-spacing:-.03em;
+  display:flex;align-items:center;gap:9px;white-space:nowrap;
 }
 .brand-mark{
-  width:18px;height:18px;border-radius:4px;background:var(--ink);
-  display:inline-block;position:relative;
+  width:18px;height:18px;border-radius:5px;background:var(--ink);
+  display:inline-block;position:relative;flex-shrink:0;
 }
 .brand-mark::after{
   content:'';position:absolute;inset:5px;border-radius:50%;background:#c4ff3d;
 }
-.nav-links{display:flex;align-items:center;gap:24px;font-size:var(--text-sm);color:var(--muted)}
-.nav-links a{transition:color 160ms ease}
-.nav-links a:hover{color:var(--ink)}
+.nav-links{display:flex;align-items:center;gap:22px;font-size:var(--text-sm);color:var(--muted)}
+.nav-links a{transition:color 160ms ease;white-space:nowrap}
+.nav-demo{
+  background:var(--surface);border:1px solid var(--rule);color:var(--ink);
+  font-weight:650;padding:6px 12px;border-radius:99px;
+}
 
 /* Centered hero + compound install bar */
-.hero{padding:64px 0 44px;text-align:center}
+.hero{padding:56px 0 40px;text-align:center}
 .hero h1{
-  font-size:clamp(2.5rem,5.8vw,4.35rem);
+  font-size:clamp(2.25rem,5.8vw,4.35rem);
   font-weight:850;
   line-height:0.98;
   letter-spacing:-0.04em;
   max-width:16ch;
-  margin:0 auto 20px;
+  margin:0 auto 18px;
 }
 .hero p{
   color:var(--muted);
   font-size:var(--text-body);
   max-width:56ch;
-  margin:0 auto 28px;
+  margin:0 auto 26px;
 }
 
-/* Segmented mode switch + fused command input (Braintrust + GitHub pattern) */
+/* Pill segmented switch with GPU sliding indicator */
 .install-wrap{max-width:840px;margin:0 auto}
 .mode-tabs{
-  display:inline-flex;background:var(--surface-tint);
-  padding:4px;border-radius:10px;margin-bottom:12px;
-  border:1px solid var(--rule);
+  position:relative;display:inline-grid;grid-template-columns:1fr 1fr;
+  background:var(--surface-tint);
+  padding:4px;border-radius:99px;margin-bottom:14px;
+  border:1px solid var(--rule);min-width:300px;
+}
+.mode-pill{
+  position:absolute;top:4px;bottom:4px;left:4px;
+  width:calc(50% - 4px);border-radius:99px;
+  background:var(--surface);box-shadow:0 1px 4px rgba(14,17,24,.1);
+  transform:translateX(0%);
+  transition:transform 220ms var(--ease-out);
+  pointer-events:none;
 }
 .mode-tabs button{
-  border:0;background:transparent;color:var(--muted);
-  font-size:var(--text-sm);font-weight:600;
-  padding:6px 14px;border-radius:7px;
-  transition:background-color 160ms ease,color 160ms ease;
+  position:relative;z-index:1;border:0;background:transparent;color:var(--muted);
+  font-size:var(--text-sm);font-weight:650;
+  padding:8px 16px;min-height:40px;border-radius:99px;white-space:nowrap;
 }
-.mode-tabs button[aria-selected="true"]{
-  background:var(--surface);color:var(--ink);
-  box-shadow:0 1px 3px rgba(14,17,24,.08);
-}
+.mode-tabs button[aria-selected="true"]{color:var(--ink)}
 .cmd-bar{
   display:flex;align-items:stretch;
   background:var(--surface);
   border:1px solid rgba(14,17,24,.18);
-  border-radius:12px;
+  border-radius:14px;
   overflow:hidden;
   box-shadow:0 8px 28px rgba(14,17,24,.06);
 }
@@ -118,7 +135,7 @@ header{
   padding:14px 16px;
   font-family:var(--mono);font-size:var(--text-sm);
   color:var(--ink);text-align:left;
-  white-space:nowrap;overflow-x:auto;
+  white-space:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
   display:flex;align-items:center;gap:8px;
 }
 .cmd-code .tok-cmd{color:#0c6e43;font-weight:600}
@@ -126,20 +143,20 @@ header{
 .cmd-copy{
   border:0;background:var(--ink);color:#ffffff;
   font-size:var(--text-sm);font-weight:700;
-  padding:0 22px;white-space:nowrap;
-  transition:background-color 160ms ease;
+  padding:0 22px;min-height:48px;white-space:nowrap;
 }
-.cmd-copy:hover{background:var(--accent)}
+.cmd-copy-label{display:inline-block;transition:filter 180ms ease,opacity 180ms ease}
+.cmd-copy.swapping .cmd-copy-label{filter:blur(2px);opacity:0.65}
 .cmd-note{
   margin-top:10px;font-size:var(--text-sm);color:var(--muted);
 }
 
-/* Live interactive stage (Figma example-selector pattern) */
-.stage-section{padding:12px 0 72px}
+/* Live interactive stage (touch swipeable) */
+.stage-section{padding:12px 0 64px}
 .stage-shell{
   background:var(--stage);
   color:#f2f6ff;
-  border-radius:20px;
+  border-radius:22px;
   padding:28px;
   display:grid;
   grid-template-columns:minmax(0,330px) minmax(0,1fr);
@@ -149,12 +166,17 @@ header{
 }
 .phone-frame{
   width:100%;max-width:330px;margin:0 auto;
-  aspect-ratio:9/16;border-radius:14px;overflow:hidden;
+  aspect-ratio:9/16;border-radius:16px;overflow:hidden;
   position:relative;background:#06080f;
   border:1px solid rgba(255,255,255,.14);
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;
 }
-#demoCanvas{width:100%;height:100%;display:block}
-.stage-side{display:flex;flex-direction:column;gap:20px}
+#demoCanvas{width:100%;height:100%;display:block;cursor:pointer;transition:transform 180ms var(--ease-out)}
+.stage-swipe-hint{
+  display:none;text-align:center;margin-top:10px;
+  font-family:var(--mono);font-size:0.72rem;color:#7e8eb2;letter-spacing:.05em;
+}
+.stage-side{display:flex;flex-direction:column;gap:18px;min-width:0}
 .stage-side h2{
   font-size:var(--text-h2);font-weight:800;
   letter-spacing:-0.03em;line-height:1.12;color:#ffffff;
@@ -167,11 +189,9 @@ header{
 .example-item{
   width:100%;text-align:left;background:transparent;border:0;
   border-bottom:1px solid rgba(255,255,255,.12);
-  padding:14px 12px;color:#d6e0f5;
+  padding:14px 12px;min-height:48px;color:#d6e0f5;
   display:flex;align-items:baseline;justify-content:space-between;gap:16px;
-  transition:background-color 160ms ease,color 160ms ease;
 }
-.example-item:hover{background:rgba(255,255,255,.05);color:#ffffff}
 .example-item[aria-current="true"]{
   background:rgba(196,255,61,.1);color:#c4ff3d;
 }
@@ -223,26 +243,68 @@ header{
 
 footer{
   border-top:1px solid var(--rule);
-  padding:36px 0 48px;
+  padding:32px 0 calc(40px + env(safe-area-inset-bottom,0px));
   font-size:var(--text-sm);color:var(--muted);
 }
-.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px}
 .foot a{text-decoration:underline;text-underline-offset:3px}
 
+/* Emil Kowalski: gate all hover effects behind fine pointer */
+@media (hover:hover) and (pointer:fine){
+  .nav-links a:hover{color:var(--ink)}
+  .nav-demo:hover{border-color:var(--ink)}
+  .cmd-copy:hover{background:var(--accent)}
+  .example-item:hover{background:rgba(255,255,255,.05);color:#ffffff}
+}
+
 @media (max-width:860px){
-  .stage-shell{grid-template-columns:1fr;padding:20px}
+  .stage-shell{grid-template-columns:1fr;padding:20px;gap:22px}
   .section-head{grid-template-columns:1fr;gap:12px}
   .source-grid{grid-template-columns:1fr}
   .privacy-list{grid-template-columns:1fr}
 }
-@media (max-width:520px){
-  .hero{padding:44px 0 32px}
-  .cmd-bar{flex-direction:column}
-  .cmd-copy{padding:13px 16px}
-  .nav-links{gap:16px}
+@media (max-width:600px){
+  .container{padding:0 16px}
+  .nav-hide-sm{display:none}
+  .nav-links{gap:12px}
+  .hero{padding:28px 0 26px}
+  .hero h1{font-size:2.15rem;margin-bottom:12px}
+  .hero p{font-size:0.94rem;margin-bottom:20px;line-height:1.5}
+  .mode-tabs{display:grid;width:100%;min-width:0}
+  .mode-tabs button{padding:8px 10px;font-size:0.82rem}
+  .cmd-bar{flex-direction:column;border-radius:16px;background:var(--ink);border-color:rgba(14,17,24,.9)}
+  .cmd-code{
+    color:#eef3ff;padding:15px 14px;font-size:0.8rem;
+    mask-image:linear-gradient(to right,#000 88%,transparent);
+    -webkit-mask-image:linear-gradient(to right,#000 88%,transparent);
+  }
+  .cmd-code .tok-cmd{color:#c4ff3d}
+  .cmd-code .tok-flag{color:#22e1ff}
+  .cmd-copy{background:var(--accent);color:#fff;width:100%;border-radius:0 0 15px 15px;min-height:48px}
+  .cmd-note{font-size:0.8rem;line-height:1.45}
+  .stage-section{padding:8px 0 44px}
+  .stage-shell{padding:16px;border-radius:20px}
+  .phone-frame{max-width:274px}
+  .stage-swipe-hint{display:block}
+  /* Horizontal swipeable slide pills on iPhone instead of tall stacked list */
+  .example-list{
+    flex-direction:row;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    border:0;gap:8px;padding:2px 0 4px;scrollbar-width:none;
+  }
+  .example-list::-webkit-scrollbar{display:none}
+  .example-item{
+    flex:0 0 auto;width:auto;min-height:44px;padding:10px 14px;
+    border:1px solid rgba(255,255,255,.16);border-radius:99px;
+    flex-direction:row;align-items:center;gap:8px;white-space:nowrap;
+  }
+  .example-title{font-size:0.82rem}
+  .example-meta{display:none}
+  .example-item[aria-current="true"]{border-color:#c4ff3d;background:rgba(196,255,61,.14)}
+  .section{padding:44px 0}
 }
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{transition:none!important}
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:0.01ms!important}
 }
 </style>
 </head>
@@ -252,9 +314,9 @@ footer{
   <div class="container nav">
     <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>yearondisk</a>
     <nav class="nav-links" aria-label="Primary">
-      <a href="/kyle">Demo</a>
-      <a href="#sources">Sources</a>
-      <a href="#privacy">Privacy</a>
+      <a class="nav-demo" href="/kyle">Live demo</a>
+      <a class="nav-hide-sm" href="#sources">Sources</a>
+      <a class="nav-hide-sm" href="#privacy">Privacy</a>
       <a href="https://github.com/kylnor/yearondisk" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
   </div>
@@ -267,12 +329,13 @@ footer{
 
     <div class="install-wrap">
       <div class="mode-tabs" role="tablist" aria-label="Install mode">
+        <span class="mode-pill" id="modePill" aria-hidden="true"></span>
         <button id="tabCli" role="tab" aria-selected="true">Terminal CLI</button>
-        <button id="tabSkill" role="tab" aria-selected="false">Agent Skill (MCP-ready)</button>
+        <button id="tabSkill" role="tab" aria-selected="false">Agent Skill</button>
       </div>
       <div class="cmd-bar">
         <div class="cmd-code" id="cmdDisplay"><span class="tok-cmd">git clone</span> https://github.com/kylnor/yearondisk &amp;&amp; <span class="tok-cmd">./yearondisk/bin/yearondisk</span></div>
-        <button class="cmd-copy" id="copyBtn">Copy command</button>
+        <button class="cmd-copy" id="copyBtn"><span class="cmd-copy-label" id="copyLabel">Copy command</span></button>
       </div>
       <div class="cmd-note" id="cmdNote">Python 3.9+ stdlib only. Zero pip installs, zero API keys, runs in ~15 seconds.</div>
     </div>
@@ -280,8 +343,11 @@ footer{
 
   <section class="container stage-section" aria-label="Interactive deck preview">
     <div class="stage-shell">
-      <div class="phone-frame">
-        <canvas id="demoCanvas" width="1080" height="1920"></canvas>
+      <div>
+        <div class="phone-frame">
+          <canvas id="demoCanvas" width="1080" height="1920"></canvas>
+        </div>
+        <div class="stage-swipe-hint">SWIPE OR TAP SLIDE</div>
       </div>
       <div class="stage-side">
         <h2>Click through a real sample deck</h2>
@@ -400,6 +466,8 @@ const copyBtn = document.getElementById('copyBtn');
 
 function setMode(m) {
   activeMode = m;
+  const pill = document.getElementById('modePill');
+  if (pill) pill.style.transform = `translateX(${m === 'skill' ? '100%' : '0%'})`;
   document.getElementById('tabCli').setAttribute('aria-selected', String(m === 'cli'));
   document.getElementById('tabSkill').setAttribute('aria-selected', String(m === 'skill'));
   cmdDisplay.innerHTML = COMMANDS[m].html;
@@ -407,14 +475,22 @@ function setMode(m) {
 }
 document.getElementById('tabCli').onclick = () => setMode('cli');
 document.getElementById('tabSkill').onclick = () => setMode('skill');
+const copyLabel = document.getElementById('copyLabel');
+function swapCopyLabel(next) {
+  copyBtn.classList.add('swapping');
+  setTimeout(() => {
+    copyLabel.textContent = next;
+    copyBtn.classList.remove('swapping');
+  }, 90);
+}
 copyBtn.onclick = async () => {
   try {
     await navigator.clipboard.writeText(COMMANDS[activeMode].raw);
-    copyBtn.textContent = 'Copied';
+    swapCopyLabel('Copied');
   } catch {
-    copyBtn.textContent = 'Select & copy';
+    swapCopyLabel('Select & copy');
   }
-  setTimeout(() => { copyBtn.textContent = 'Copy command'; }, 2000);
+  setTimeout(() => swapCopyLabel('Copy command'), 2000);
 };
 
 /* Interactive 1080x1920 sample canvas preview */
@@ -553,15 +629,37 @@ const SLIDES = [
   }
 ];
 
+let activeSlide = 0;
 function showSlide(i) {
-  SLIDES[i]();
+  activeSlide = (i + SLIDES.length) % SLIDES.length;
+  SLIDES[activeSlide]();
   document.querySelectorAll('.example-item').forEach((btn, idx) => {
-    btn.setAttribute('aria-current', String(idx === i));
+    btn.setAttribute('aria-current', String(idx === activeSlide));
   });
 }
 document.querySelectorAll('.example-item').forEach(btn => {
   btn.onclick = () => showSlide(+btn.dataset.slide);
 });
+(() => {
+  let sx = 0, sy = 0, st = 0, dragging = false, swiped = false;
+  cv.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; st = performance.now(); dragging = true; swiped = false; }, { passive: true });
+  cv.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
+      swiped = true; cv.style.transition = 'none'; cv.style.transform = `translateX(${dx * 0.28}px)`;
+    }
+  }, { passive: true });
+  const end = e => {
+    if (!dragging) return; dragging = false;
+    const dx = e.clientX - sx, vel = Math.abs(dx) / Math.max(1, performance.now() - st);
+    cv.style.transition = ''; cv.style.transform = '';
+    if (swiped && (Math.abs(dx) > 42 || vel > 0.22)) showSlide(activeSlide + (dx < 0 ? 1 : -1));
+  };
+  cv.addEventListener('pointerup', end, { passive: true });
+  cv.addEventListener('pointercancel', end, { passive: true });
+  cv.onclick = () => { if (swiped) { swiped = false; return; } showSlide(activeSlide + 1); };
+})();
 showSlide(0);
 </script>
 </body>

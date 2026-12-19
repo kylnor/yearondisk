@@ -38,23 +38,29 @@ SITE_TEMPLATE = r"""<!doctype html>
   --amber:#ff9f1c;
   --cyan:#22e1ff;
   --rose:#ff3d81;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --ease-drawer:cubic-bezier(0.32,0.72,0,1);
   --sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:ui-monospace,'SFMono-Regular','JetBrains Mono',Menlo,Consolas,monospace;
 }
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;overflow-x:clip;-webkit-text-size-adjust:100%}
 body{
   background:var(--bg);
   color:var(--ink);
   font-family:var(--sans);
   font-size:16px;
   line-height:1.55;
+  overflow-x:clip;
   font-variant-numeric:tabular-nums;
   -webkit-font-smoothing:antialiased;
 }
-a{color:inherit;text-decoration:none}
-button{font:inherit;cursor:pointer;transition:transform 140ms ease,background-color 140ms ease,border-color 140ms ease,color 140ms ease}
-button:active{transform:scale(.98)}
+a{color:inherit;text-decoration:none;touch-action:manipulation}
+button{
+  font:inherit;cursor:pointer;touch-action:manipulation;
+  transition:transform 160ms var(--ease-out),background-color 160ms ease,border-color 160ms ease,color 160ms ease,opacity 160ms ease;
+}
+button:active{transform:scale(0.97);transition:transform 100ms var(--ease-out)}
 .container{max-width:1120px;margin:0 auto;padding:0 24px}
 
 /* Render-only headless mode (for MP4 video & 4:5 Instagram PNG export) */
@@ -64,84 +70,94 @@ body.render-mode .site-shell{display:none!important}
 body.render-mode #renderHost{display:flex}
 #renderCanvas{display:block}
 
-/* Sticky top bar */
+/* Sticky top bar (iOS safe-area aware) */
 header{
   position:sticky;top:0;z-index:30;
-  background:rgba(246,244,238,.92);
-  backdrop-filter:blur(10px);
+  padding-top:env(safe-area-inset-top,0px);
+  background:rgba(246,244,238,.88);
+  -webkit-backdrop-filter:saturate(180%) blur(16px);
+  backdrop-filter:saturate(180%) blur(16px);
   border-bottom:1px solid var(--rule);
 }
-.nav{height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;letter-spacing:-.025em}
-.brand-dot{width:18px;height:18px;border-radius:4px;background:var(--ink);position:relative;flex-shrink:0}
+.nav{height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:1.02rem;letter-spacing:-.025em;min-width:0}
+.brand span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand-dot{width:18px;height:18px;border-radius:5px;background:var(--ink);position:relative;flex-shrink:0}
 .brand-dot::after{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--lime)}
-.brand-sub{font-family:var(--mono);font-size:0.78rem;color:var(--muted);font-weight:600}
-.nav-links{display:flex;align-items:center;gap:20px;font-size:0.875rem;color:var(--muted)}
-.nav-links a:hover{color:var(--ink)}
+.brand-sub{font-family:var(--mono);font-size:0.78rem;color:var(--muted);font-weight:600;flex-shrink:0}
+.nav-right{display:flex;align-items:center;gap:18px;flex-shrink:0}
+.nav-links{display:flex;align-items:center;gap:18px;font-size:0.875rem;color:var(--muted)}
 .nav-edit{
   background:var(--surface);border:1px solid var(--rule);color:var(--ink);
-  font-size:0.82rem;font-weight:650;padding:6px 12px;border-radius:8px;
+  font-size:0.82rem;font-weight:650;padding:8px 13px;min-height:38px;border-radius:99px;white-space:nowrap;
 }
-.nav-edit:hover{border-color:var(--ink)}
 
 /* Hero split */
-.hero{padding:44px 0 40px;border-bottom:1px solid var(--rule)}
+.hero{padding:40px 0 38px;border-bottom:1px solid var(--rule)}
 .hero-grid{display:grid;grid-template-columns:1.08fr 0.92fr;gap:36px;align-items:center}
 .kicker{
-  display:inline-flex;align-items:center;gap:8px;
-  font-family:var(--mono);font-size:0.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--accent);margin-bottom:14px;
+  display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:0.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:12px;
 }
 .kicker-pill{
   background:rgba(217,93,0,.1);border:1px solid rgba(217,93,0,.22);
-  padding:4px 10px;border-radius:99px;
+  padding:4px 10px;border-radius:99px;white-space:nowrap;
 }
 .hero h1{
-  font-size:clamp(2.45rem,4.9vw,3.85rem);
+  font-size:clamp(2.25rem,4.9vw,3.85rem);
   font-weight:860;line-height:0.98;letter-spacing:-0.04em;
-  margin-bottom:16px;
+  margin-bottom:14px;
 }
-.hero-lead{color:var(--muted);font-size:1.05rem;max-width:48ch;margin-bottom:24px}
+.hero-lead{color:var(--muted);font-size:1.02rem;max-width:48ch;margin-bottom:22px}
 
-/* Deliverable Switcher (Todoist-inspired segmented switch) */
+/* Full-width single-row iOS pill Segmented Control with GPU sliding indicator */
 .switcher{
-  display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--surface-tint);
-  padding:4px;border-radius:11px;border:1px solid var(--rule);margin-bottom:20px;
+  position:relative;display:grid;grid-template-columns:repeat(3,1fr);
+  background:var(--surface-tint);padding:4px;border-radius:99px;
+  border:1px solid var(--rule);margin-bottom:16px;max-width:390px;
+}
+.switcher-pill{
+  position:absolute;top:4px;bottom:4px;left:4px;
+  width:calc((100% - 8px) / 3);border-radius:99px;
+  background:var(--surface);box-shadow:0 1px 4px rgba(14,17,24,.12);
+  transform:translateX(0%);
+  transition:transform 220ms var(--ease-out);
+  pointer-events:none;
 }
 .switcher button{
-  border:0;background:transparent;color:var(--muted);
-  font-size:0.84rem;font-weight:650;padding:7px 14px;border-radius:8px;
+  position:relative;z-index:1;border:0;background:transparent;color:var(--muted);
+  font-size:0.84rem;font-weight:650;padding:9px 8px;min-height:40px;border-radius:99px;
+  white-space:nowrap;text-align:center;
 }
-.switcher button[aria-selected="true"]{
-  background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(14,17,24,.1);
-}
+.switcher button[aria-selected="true"]{color:var(--ink)}
 
-.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
 .btn-primary{
   background:var(--ink);color:#fff;border:1px solid var(--ink);
-  font-size:0.88rem;font-weight:700;padding:11px 18px;border-radius:10px;
+  font-size:0.88rem;font-weight:700;padding:11px 18px;min-height:44px;border-radius:12px;
+  display:inline-flex;align-items:center;justify-content:center;
 }
-.btn-primary:hover{background:#232838}
 .btn-accent{
   background:var(--accent);color:#fff;border:1px solid var(--accent);
-  font-size:0.88rem;font-weight:700;padding:11px 18px;border-radius:10px;
+  font-size:0.88rem;font-weight:700;padding:11px 18px;min-height:44px;border-radius:12px;
+  display:inline-flex;align-items:center;justify-content:center;
 }
-.btn-accent:hover{background:var(--accent-hover)}
 .btn-ghost{
   background:var(--surface);color:var(--ink);border:1px solid var(--rule);
-  font-size:0.88rem;font-weight:650;padding:11px 16px;border-radius:10px;
+  font-size:0.88rem;font-weight:650;padding:11px 16px;min-height:44px;border-radius:12px;
+  display:inline-flex;align-items:center;justify-content:center;
 }
-.btn-ghost:hover{border-color:var(--ink)}
 
 .provenance{
-  font-family:var(--mono);font-size:0.78rem;color:var(--muted);
-  display:flex;flex-wrap:wrap;gap:12px;align-items:center;
+  font-family:var(--mono);font-size:0.75rem;color:var(--muted);
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
 }
 .provenance strong{color:var(--ink)}
 
-/* Interactive Stage Card (Right column of hero) */
+/* Interactive Stage Card (Right column of hero, touch swipeable) */
 .stage-card{
-  background:var(--stage);border-radius:20px;padding:18px;
+  background:var(--stage);border-radius:22px;padding:16px;
   box-shadow:0 24px 64px rgba(14,17,24,.18);
   border:1px solid rgba(14,17,24,.22);
   color:#f2f6ff;
@@ -149,11 +165,12 @@ header{
 .stage-frame{
   position:relative;margin:0 auto;overflow:hidden;border-radius:14px;
   background:#06080f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;
 }
 .stage-frame.mode-story{width:min(100%,310px);aspect-ratio:9/16}
 .stage-frame.mode-insta{width:min(100%,360px);aspect-ratio:4/5}
 .stage-frame.mode-receipt{width:min(100%,340px);aspect-ratio:4/5}
-.stage-frame canvas{width:100%;height:100%;display:block;cursor:pointer}
+.stage-frame canvas{width:100%;height:100%;display:block;cursor:pointer;transition:transform 180ms var(--ease-out)}
 .stage-prog{
   position:absolute;left:10px;right:10px;top:10px;display:flex;gap:4px;z-index:3;
 }
@@ -166,17 +183,20 @@ header{
 }
 .hide{display:none!important}
 .stage-bar{
-  margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
 }
 .stage-bar-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .stage-btn{
-  background:rgba(255,255,255,.08);color:#f2f6ff;border:1px solid rgba(255,255,255,.16);
-  font-size:0.78rem;font-weight:650;padding:6px 11px;border-radius:8px;
+  background:rgba(255,255,255,.09);color:#f2f6ff;border:1px solid rgba(255,255,255,.16);
+  font-size:0.78rem;font-weight:650;padding:8px 12px;min-height:38px;border-radius:10px;
 }
-.stage-btn:hover{border-color:var(--amber);color:var(--amber)}
 .stage-btn.on{background:var(--lime);color:#08090e;border-color:var(--lime)}
 .stage-btn.warm{background:var(--amber);color:#08090e;border-color:var(--amber)}
-.stage-counter{font-family:var(--mono);font-size:0.76rem;color:#91a0c2}
+.stage-counter{font-family:var(--mono);font-size:0.74rem;color:#91a0c2}
+.swipe-hint{
+  display:none;text-align:center;margin-top:8px;
+  font-family:var(--mono);font-size:0.7rem;color:#7e8eb2;letter-spacing:.04em;
+}
 
 /* Amplitude 4-card top-line KPI Strip */
 .section{padding:52px 0;border-bottom:1px solid var(--rule)}
@@ -232,13 +252,12 @@ header{
 .synth-box small{font-family:var(--mono);font-size:0.72rem;color:var(--muted)}
 
 /* Interactive 52-week GitHub Heatmap */
-.heatmap-wrap{overflow-x:auto;padding-bottom:6px}
+.heatmap-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
 .heatmap-grid{
   display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;
   gap:3px;width:max-content;
 }
-.hm-cell{width:12px;height:12px;border-radius:2.5px;background:rgba(14,17,24,.07);transition:transform 90ms ease}
-.hm-cell:hover{transform:scale(1.35);outline:1.5px solid var(--ink)}
+.hm-cell{width:12px;height:12px;border-radius:2.5px;background:rgba(14,17,24,.07);transition:transform 120ms var(--ease-out)}
 .hm-l1{background:#9be9a8}.hm-l2{background:#40c463}.hm-l3{background:#216e39}.hm-l4{background:#d95d00}
 .hm-status{
   margin-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;
@@ -286,9 +305,8 @@ header{
 .insta-thumb-label{font-family:var(--mono);font-size:0.74rem;color:#c8d3ee}
 .insta-thumb-dl{
   background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18);
-  font-family:var(--mono);font-size:0.7rem;padding:4px 8px;border-radius:6px;
+  font-family:var(--mono);font-size:0.72rem;padding:6px 10px;min-height:32px;border-radius:8px;
 }
-.insta-thumb-dl:hover{border-color:var(--lime);color:var(--lime)}
 
 /* Quotes & Big Ideas */
 .voice-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -314,38 +332,116 @@ header{
   line-height:1.55;margin-top:10px;background:var(--bg);padding:14px;border-radius:10px;border:1px solid var(--rule);
 }
 
-/* Edit/Redact Modal */
+/* Edit/Redact Modal (desktop centered, iOS bottom sheet with grab handle) */
 .modal-backdrop{
-  position:fixed;inset:0;z-index:50;background:rgba(14,17,24,.72);backdrop-filter:blur(8px);
+  position:fixed;inset:0;z-index:50;background:rgba(14,17,24,.64);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:1;transition:opacity 200ms var(--ease-out);
 }
+.modal-backdrop.is-closed{opacity:0;pointer-events:none}
 .modal-card{
-  background:var(--surface);border:1px solid var(--rule);border-radius:18px;
-  width:min(100%,560px);max-height:760px;overflow-y:auto;padding:26px;
-  box-shadow:0 28px 80px rgba(0,0,0,.35);
+  background:var(--surface);border:1px solid var(--rule);border-radius:20px;
+  width:min(100%,560px);max-height:760px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:24px;box-shadow:0 28px 80px rgba(0,0,0,.35);
+  transform:scale(1) translateY(0);
+  transition:transform 260ms var(--ease-drawer),opacity 200ms var(--ease-out);
 }
-.modal-card h2{font-size:1.35rem;font-weight:820;letter-spacing:-.025em;margin-bottom:6px}
+.modal-backdrop.is-closed .modal-card{transform:scale(0.96);opacity:0}
+.sheet-handle{display:none;width:36px;height:4.5px;border-radius:99px;background:rgba(14,17,24,.18);margin:0 auto 14px}
+.modal-card h2{font-size:1.3rem;font-weight:820;letter-spacing:-.025em;margin-bottom:6px}
 .modal-card p{font-size:0.88rem;color:var(--muted);margin-bottom:18px}
 .field{margin-bottom:14px}
 .field label{display:block;font-family:var(--mono);font-size:0.75rem;color:var(--muted);margin-bottom:5px}
 .field input{
-  width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--rule);
-  background:var(--bg);color:var(--ink);font:inherit;font-size:0.92rem;
+  width:100%;padding:11px 13px;min-height:44px;border-radius:11px;border:1px solid var(--rule);
+  background:var(--bg);color:var(--ink);font:inherit;font-size:16px;
 }
 .field input:focus{outline:none;border-color:var(--accent)}
 .modal-actions{display:flex;gap:10px;margin-top:20px}
 
-footer{padding:36px 0 48px;color:var(--muted);font-size:0.84rem}
+footer{padding:32px 0 calc(40px + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:0.84rem}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
 .foot a{color:var(--ink);font-weight:650;text-decoration:underline;text-underline-offset:3px}
 
+/* Emil Kowalski: gate all hover transitions behind fine pointer so iOS taps never stick */
+@media (hover:hover) and (pointer:fine){
+  .nav-links a:hover{color:var(--ink)}
+  .nav-edit:hover{border-color:var(--ink)}
+  .btn-primary:hover{background:#232838}
+  .btn-accent:hover{background:var(--accent-hover)}
+  .btn-ghost:hover{border-color:var(--ink)}
+  .stage-btn:hover{border-color:var(--amber);color:var(--amber)}
+  .hm-cell:hover{transform:scale(1.35);outline:1.5px solid var(--ink)}
+  .insta-thumb-dl:hover{border-color:var(--lime);color:var(--lime)}
+}
+
 @media (max-width:920px){
-  .hero-grid,.pair-grid,.rhythm-grid,.bento-3,.voice-grid,.insta-strip{grid-template-columns:1fr}
+  .hero-grid,.pair-grid,.rhythm-grid,.bento-3,.voice-grid{grid-template-columns:1fr}
   .kpi-strip{grid-template-columns:repeat(2,1fr)}
 }
-@media (max-width:560px){
+
+/* iOS & Mobile craft (375px - 640px) */
+@media (max-width:640px){
+  .container{padding:0 16px}
   .nav-links{display:none}
-  .kpi-strip{grid-template-columns:1fr}
+  .hero{padding:22px 0 28px}
+  .hero-grid{gap:20px}
+  .hero h1{font-size:2.2rem;margin-bottom:10px}
+  .hero-lead{font-size:0.94rem;margin-bottom:18px;line-height:1.5}
+  .switcher{max-width:none;width:100%;margin-bottom:14px}
+  .switcher button{font-size:0.8rem;padding:8px 4px}
+  .hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .hero-actions .btn-ghost{grid-column:1 / -1}
+  .stage-card{padding:12px;border-radius:18px}
+  .stage-frame.mode-story{width:min(100%,274px)}
+  .stage-frame.mode-insta,.stage-frame.mode-receipt{width:min(100%,320px)}
+  .stage-bar{justify-content:center;gap:6px}
+  .stage-counter{width:100%;text-align:center;margin-top:2px}
+  .swipe-hint{display:block}
+  .section{padding:36px 0}
+  .sec-head{margin-bottom:16px}
+  /* MacroFactor / Journal 2x2 mobile KPI grid (cuts scroll height in half) */
+  .kpi-strip{grid-template-columns:repeat(2,1fr);gap:10px}
+  .kpi-card{padding:14px 14px 13px;border-radius:16px}
+  .kpi-val{font-size:1.5rem}
+  .kpi-label{font-size:0.82rem;margin-top:4px}
+  .kpi-note{font-size:0.7rem;line-height:1.35}
+  .panel{padding:18px;border-radius:18px}
+  .big-hero-num{font-size:2.55rem}
+  /* Clean stacked rows for Synth split on narrow phones */
+  .synth-row{grid-template-columns:1fr;gap:8px}
+  .synth-box{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
+  .synth-box b{font-size:1.05rem}
+  .stat-mini-grid{gap:8px}
+  .stat-mini{padding:11px;border-radius:12px}
+  .stat-mini b{font-size:1.08rem}
+  .fleet-item{flex-direction:column;align-items:flex-start;gap:2px}
+  .quote-box{padding:20px;border-radius:18px}
+  .quote-text{font-size:1.18rem}
+  /* Lightyear-style horizontal scroll-snap carousel with next-card peek */
+  .insta-strip{
+    display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+    gap:12px;margin:0 -16px;padding:4px 16px 12px;scrollbar-width:none;
+  }
+  .insta-strip::-webkit-scrollbar{display:none}
+  .insta-thumb{flex:0 0 78%;scroll-snap-align:center;border-radius:16px}
+  .caption-box pre{font-size:0.76rem;padding:12px}
+  /* True iOS bottom sheet for Edit / Redact */
+  .modal-backdrop{align-items:flex-end;padding:0}
+  .modal-card{
+    width:100%;max-width:none;border-radius:22px 22px 0 0;border-bottom:0;
+    padding:12px 18px calc(22px + env(safe-area-inset-bottom,0px));
+    max-height:86%;
+  }
+  .modal-backdrop.is-closed .modal-card{transform:translateY(100%);opacity:1}
+  .sheet-handle{display:block}
+  .modal-actions{display:grid;grid-template-columns:1fr 1fr}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  button,.switcher-pill,.modal-backdrop,.modal-card,.stage-frame canvas,.hm-cell{transition-duration:0.01ms!important}
 }
 </style>
 </head>
@@ -360,13 +456,15 @@ footer{padding:36px 0 48px;color:var(--muted);font-size:0.84rem}
       <span id="navBrand">Year on Disk</span>
       <span class="brand-sub" id="navYear">2026</span>
     </a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="#numbers">Numbers</a>
-      <a href="#rhythm">Rhythm</a>
-      <a href="#machine">Machine</a>
-      <a href="#instagram">Instagram 4:5</a>
-      <button class="nav-edit" id="openEditBtn">Edit / Redact</button>
-    </nav>
+    <div class="nav-right">
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#numbers">Numbers</a>
+        <a href="#rhythm">Rhythm</a>
+        <a href="#machine">Machine</a>
+        <a href="#instagram">Instagram 4:5</a>
+      </nav>
+      <button class="nav-edit" id="openEditBtn">Edit</button>
+    </div>
   </div>
 </header>
 
@@ -376,20 +474,21 @@ footer{padding:36px 0 48px;color:var(--muted);font-size:0.84rem}
       <div>
         <div class="kicker">
           <span class="kicker-pill" id="heroBadge">YEAR ON DISK · 2026</span>
-          <span id="heroOwner">LOCAL TELEMETRY</span>
+          <span id="heroOwner" style="white-space:nowrap">LOCAL TELEMETRY</span>
         </div>
         <h1 id="heroTitle">The Fleet Builder</h1>
         <p class="hero-lead" id="heroLead"></p>
 
         <div class="switcher" role="tablist" aria-label="Preview format">
-          <button role="tab" aria-selected="true" data-mode="story">9:16 Story</button>
-          <button role="tab" aria-selected="false" data-mode="insta">4:5 Instagram</button>
-          <button role="tab" aria-selected="false" data-mode="receipt">Thermal Receipt</button>
+          <span class="switcher-pill" id="switcherPill" aria-hidden="true"></span>
+          <button role="tab" aria-selected="true" data-mode="story" data-idx="0">9:16 Story</button>
+          <button role="tab" aria-selected="false" data-mode="insta" data-idx="1">4:5 Cards</button>
+          <button role="tab" aria-selected="false" data-mode="receipt" data-idx="2">Receipt</button>
         </div>
 
         <div class="hero-actions">
           <button class="btn-accent" id="dlCurrentPng">Download PNG</button>
-          <button class="btn-primary" id="recordFullBtn">Record 9:16 Video</button>
+          <button class="btn-primary" id="recordFullBtn">Record Video</button>
           <a class="btn-ghost" href="#instagram">All 4:5 Slides</a>
         </div>
 
@@ -411,6 +510,7 @@ footer{padding:36px 0 48px;color:var(--muted);font-size:0.84rem}
           </div>
           <span class="stage-counter" id="stageCounter">01 / 09</span>
         </div>
+        <div class="swipe-hint">SWIPE OR TAP SLIDE</div>
       </div>
     </div>
   </section>
@@ -494,8 +594,9 @@ footer{padding:36px 0 48px;color:var(--muted);font-size:0.84rem}
 </footer>
 </div>
 
-<div class="modal-backdrop hide" id="editModal">
+<div class="modal-backdrop is-closed" id="editModal" aria-hidden="true">
   <div class="modal-card">
+    <div class="sheet-handle" aria-hidden="true"></div>
     <h2>Review &amp; redact before sharing</h2>
     <p>Edit or blank any line below. Changes immediately update this website, the 9:16 Story player, and every 4:5 Instagram slide. Nothing leaves your browser.</p>
     <div id="editFields"></div>
@@ -1213,6 +1314,9 @@ const stageCtx = stageCanvas.getContext('2d');
 
 function setStageMode(mode) {
   stageMode = mode;
+  const idxMap = { story: 0, insta: 1, receipt: 2 };
+  const pill = $('switcherPill');
+  if (pill) pill.style.transform = `translateX(${(idxMap[mode] || 0) * 100}%)`;
   document.querySelectorAll('.switcher button').forEach(b => {
     b.setAttribute('aria-selected', String(b.dataset.mode === mode));
   });
@@ -1556,11 +1660,48 @@ function downloadCanvas(cv, filename) {
   a.click();
 }
 
-// Wire interactive controls
+// Wire interactive controls + iOS pointer swipe gesture with velocity projection
 document.querySelectorAll('.switcher button').forEach(btn => {
   btn.onclick = () => setStageMode(btn.dataset.mode);
 });
-$('stageCanvas').onclick = () => { slideIdx = (slideIdx + 1) % SLIDES.length; slideStart = performance.now(); drawStage(performance.now()); };
+(() => {
+  let startX = 0, startY = 0, startT = 0, swiping = false, swiped = false;
+  stageCanvas.addEventListener('pointerdown', e => {
+    startX = e.clientX; startY = e.clientY; startT = performance.now();
+    swiping = true; swiped = false;
+  }, { passive: true });
+  stageCanvas.addEventListener('pointermove', e => {
+    if (!swiping) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
+      swiped = true;
+      stageCanvas.style.transition = 'none';
+      stageCanvas.style.transform = `translateX(${dx * 0.28}px)`;
+    }
+  }, { passive: true });
+  const endSwipe = e => {
+    if (!swiping) return;
+    swiping = false;
+    const dx = e.clientX - startX;
+    const dt = Math.max(1, performance.now() - startT);
+    const vel = Math.abs(dx) / dt;
+    stageCanvas.style.transition = '';
+    stageCanvas.style.transform = '';
+    if (swiped && (Math.abs(dx) > 42 || vel > 0.22)) {
+      slideIdx = (slideIdx + (dx < 0 ? 1 : -1) + SLIDES.length) % SLIDES.length;
+      slideStart = performance.now();
+      drawStage(performance.now());
+    }
+  };
+  stageCanvas.addEventListener('pointerup', endSwipe, { passive: true });
+  stageCanvas.addEventListener('pointercancel', endSwipe, { passive: true });
+  stageCanvas.onclick = () => {
+    if (swiped) { swiped = false; return; }
+    slideIdx = (slideIdx + 1) % SLIDES.length;
+    slideStart = performance.now();
+    drawStage(performance.now());
+  };
+})();
 $('prevBtn').onclick = () => { slideIdx = (slideIdx - 1 + SLIDES.length) % SLIDES.length; slideStart = performance.now(); drawStage(performance.now()); };
 $('nextBtn').onclick = () => { slideIdx = (slideIdx + 1) % SLIDES.length; slideStart = performance.now(); drawStage(performance.now()); };
 $('pauseBtn').onclick = () => {
@@ -1642,12 +1783,18 @@ $('openEditBtn').onclick = () => {
     const inp = document.createElement('input'); inp.id = 'ef_' + key; inp.value = get();
     f.append(l, inp); wrap.appendChild(f);
   });
-  $('editModal').classList.remove('hide');
+  $('editModal').classList.remove('is-closed');
+  $('editModal').setAttribute('aria-hidden', 'false');
 };
-$('closeEditBtn').onclick = () => $('editModal').classList.add('hide');
+const closeEdit = () => {
+  $('editModal').classList.add('is-closed');
+  $('editModal').setAttribute('aria-hidden', 'true');
+};
+$('closeEditBtn').onclick = closeEdit;
+$('editModal').onclick = e => { if (e.target === $('editModal')) closeEdit(); };
 $('applyEditBtn').onclick = () => {
   EDIT_SCHEMA.forEach(([key, , , set]) => set($('ef_' + key).value.trim()));
-  $('editModal').classList.add('hide');
+  closeEdit();
   renderSiteContent();
 };
 

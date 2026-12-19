@@ -383,7 +383,7 @@ footer{padding:32px 0 calc(40px + env(safe-area-inset-bottom,0px));color:var(--m
 
 /* iOS & Mobile craft (375px - 640px) */
 @media (max-width:640px){
-  .container{padding:0 16px}
+  .container{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
   .nav-links{display:none}
   .hero{padding:22px 0 28px}
   .hero-grid{gap:20px}
@@ -422,7 +422,7 @@ footer{padding:32px 0 calc(40px + env(safe-area-inset-bottom,0px));color:var(--m
   /* Lightyear-style horizontal scroll-snap carousel with next-card peek */
   .insta-strip{
     display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
-    gap:12px;margin:0 -16px;padding:4px 16px 12px;scrollbar-width:none;
+    gap:12px;margin:0 -20px;padding:4px 20px 12px;scrollbar-width:none;
   }
   .insta-strip::-webkit-scrollbar{display:none}
   .insta-thumb{flex:0 0 78%;scroll-snap-align:center;border-radius:16px}

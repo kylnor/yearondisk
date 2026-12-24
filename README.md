@@ -1,5 +1,9 @@
 # Year on Disk (`yearondisk.com`)
 
+[![Year on Disk 2026: 100% local AI, Git, GitHub, and comms year in review](site/og.png)](https://yearondisk.com/kyle)
+
+**[yearondisk.com](https://yearondisk.com)** · **[Live 2026 demo](https://yearondisk.com/kyle)** · Built by **[Elorati](https://elorati.com)**
+
 A 100% local, zero-upload year-in-review generator and agent `SKILL.md` for builders who live inside AI coding agents.
 
 Instead of waiting on chat export emails or handing OAuth tokens to a third-party website, **Year on Disk** reads what is already sitting on your machine (and optionally merges read-only MCPs you already trust, like **Slashy** for email/calendar or **Sunsama** for tasks) and outputs **all four shareable formats in one run**:
@@ -30,7 +34,7 @@ Instead of waiting on chat export emails or handing OAuth tokens to a third-part
 
 ```bash
 # One-command run (mines locally + builds website, 9:16 MP4, 16:9 Raycast MP4, and 4:5 Instagram pack)
-./bin/yearondisk --year 2026
+git clone https://github.com/kylnor/yearondisk && ./yearondisk/bin/yearondisk
 ```
 
 ### Run from Raycast (macOS)

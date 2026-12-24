@@ -39,7 +39,7 @@ if [[ -n "$FROM_JSON" ]]; then
   echo "Year on Disk ($YEAR): using existing telemetry JSON ($FROM_JSON)"
 else
   echo "Year on Disk ($YEAR): scanning local machine (zero uploads)..."
-  python3 "$ROOT_DIR/scripts/mine.py" --year "$YEAR" --out "$JSON_OUT" "${EXTRA_ARGS[@]}"
+  python3 "$ROOT_DIR/scripts/mine.py" --year "$YEAR" --out "$JSON_OUT" ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 fi
 
 python3 "$ROOT_DIR/scripts/build_site.py" --data "$JSON_OUT" --out "$SITE_OUT"

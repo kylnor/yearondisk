@@ -380,11 +380,11 @@ footer{
         <div class="example-list" id="exampleList">
           <button class="example-item" data-slide="0" aria-current="true">
             <span class="example-title">The API bill you didn't pay</span>
-            <span class="example-meta">$159,525 · 33.2x</span>
+            <span class="example-meta">$172,956 · 36.0x</span>
           </button>
           <button class="example-item" data-slide="1" aria-current="false">
             <span class="example-title">Humans vs. AI (iMessage)</span>
-            <span class="example-meta">981K vs 184K words</span>
+            <span class="example-meta">974K vs 464K words</span>
           </button>
           <button class="example-item" data-slide="2" aria-current="false">
             <span class="example-title">24-hour circadian clock</span>
@@ -392,7 +392,7 @@ footer{
           </button>
           <button class="example-item" data-slide="3" aria-current="false">
             <span class="example-title">GitHub 52-week matrix</span>
-            <span class="example-meta">25,138 contribs</span>
+            <span class="example-meta">26,542 contribs</span>
           </button>
           <button class="example-item" data-slide="4" aria-current="false">
             <span class="example-title">The thermal receipt</span>
@@ -561,14 +561,14 @@ const SLIDES = [
   () => {
     bg('#18112d', '#24120c'); chrome('SUBSCRIPTION ARBITRAGE', 0);
     font(28, 700, MONO); T("THE BILL YOU DIDN'T PAY (EST. LIST API)", PAD, 255, C.amber);
-    font(184, 900, SANS); T('$159,525', PAD - 8, 455, C.lime);
-    font(30, 600, SANS); T('Honest cache-adjusted API value (94% cache hits).', PAD, 520, C.txt);
+    font(184, 900, SANS); T('$172,956', PAD - 8, 455, C.lime);
+    font(30, 600, SANS); T('Honest cache-adjusted API value (93% cache hits).', PAD, 520, C.txt);
     const tw = (W - 24) / 2;
-    tile(PAD, 595, tw, 225, 'CLAUDE API VALUE', '$146,090', C.amber, 'Opus/Sonnet/Haiku rates');
-    tile(PAD + tw + 24, 595, tw, 225, 'CODEX API VALUE', '$13,435', C.cyan, 'Conservative blend');
+    tile(PAD, 595, tw, 225, 'CLAUDE API VALUE', '$150,527', C.amber, 'Opus/Sonnet/Haiku rates');
+    tile(PAD + tw + 24, 595, tw, 225, 'CODEX + GEMINI', '$22,430', C.cyan, 'Conservative blend');
     card(PAD, 860, W, 340, 'rgba(196,255,61,0.4)');
     font(26, 700, MONO); T('FLAT-PLAN ARBITRAGE MULTIPLIER', PAD + 34, 920, C.lime);
-    font(140, 900, SANS); T('33.2x', PAD + 30, 1070, C.txt);
+    font(140, 900, SANS); T('36.0x', PAD + 30, 1070, C.txt);
     font(28, 500, SANS); T('Estimated vs. $4,800/yr in flat subscriptions.', PAD + 34, 1140, C.dim);
   },
   () => {
@@ -576,27 +576,27 @@ const SLIDES = [
     font(28, 700, MONO); T('IMESSAGE CHAT.DB VS. AI LOGS (ZERO NAMES)', PAD, 255, C.rose);
     font(92, 900, SANS); T('HUMANS', PAD, 365, C.txt); T('VS. MACHINES.', PAD, 465, C.lime);
     const tw = (W - 24) / 2;
-    tile(PAD, 535, tw, 235, 'WORDS TO AI', '984K', C.lime, '18,213 direct prompts');
-    tile(PAD + tw + 24, 535, tw, 235, 'WORDS TO HUMANS', '184K', C.cyan, '11,420 iMessages sent');
-    tile(PAD, 795, tw, 235, '"PLEASE" TO AI', '2,334', C.amber, 'Politeness to silicon');
-    tile(PAD + tw + 24, 795, tw, 235, '"PLEASE" TO HUMANS', '412', C.rose, 'Politeness to carbon');
+    tile(PAD, 535, tw, 235, 'WORDS TO AI', '974K', C.lime, '19,976 direct prompts');
+    tile(PAD + tw + 24, 535, tw, 235, 'WORDS TO HUMANS', '464K', C.cyan, '51,446 iMessages sent');
+    tile(PAD, 795, tw, 235, '"PLEASE" TO AI', '2,612', C.amber, 'Politeness to silicon');
+    tile(PAD + tw + 24, 795, tw, 235, '"PLEASE" TO HUMANS', '823', C.rose, 'Politeness to carbon');
     card(PAD, 1065, W, 310, 'rgba(34,225,255,0.34)');
     font(24, 700, MONO); T('TEXT HABITS (AGGREGATE ONLY)', PAD + 32, 1118, C.cyan);
     font(34, 700, SANS);
-    T('Top Tapback: Laughed (Haha)', PAD + 32, 1188, C.txt);
-    T('Triple-text bursts: 218x', PAD + 32, 1250, C.amber);
-    T('Shell leverage: 211.2x agent / human', PAD + 32, 1312, C.lime);
+    T('Top Tapback: Loved', PAD + 32, 1188, C.txt);
+    T('Double-text bursts: 1,779x', PAD + 32, 1250, C.amber);
+    T('Shell leverage: 240.6x agent / human', PAD + 32, 1312, C.lime);
   },
   () => {
     bg('#23160c', '#0d1428'); chrome('CIRCADIAN HEATMAP', 2);
     font(28, 700, MONO); T('LOCAL 24-HOUR PROMPT CLOCK', PAD, 255, C.amber);
     font(90, 900, SANS); T('PEAK HOUR:', PAD, 365, C.txt);
     font(142, 900, SANS); T('6:00 AM', PAD - 6, 515, C.amber);
-    font(32, 600, SANS); T('33% before 8 AM · 34% on weekends.', PAD, 580, C.dim);
+    font(32, 600, SANS); T('33% before 8 AM · 33% on weekends.', PAD, 580, C.dim);
     card(PAD, 640, W, 560, 'rgba(255,159,28,0.36)');
     font(24, 700, MONO); T('PROMPTS BY HOUR OF DAY', PAD + 32, 692, C.txt);
-    const hrs = [133,111,110,194,715,1572,2077,1560,925,1015,1011,834,754,674,815,729,679,592,448,618,715,860,676,272];
-    const maxH = 2077, bw = (W - 68) / 24;
+    const hrs = [123,95,118,237,837,1695,2273,1759,1049,1130,1131,935,840,756,867,769,749,655,509,676,807,953,739,274];
+    const maxH = 2273, bw = (W - 68) / 24;
     hrs.forEach((v, h) => {
       const bh = Math.max(8, (v / maxH) * 350);
       X.fillStyle = h === 6 ? C.lime : (h >= 4 && h <= 7 ? C.amber : 'rgba(34,225,255,0.58)');
@@ -604,16 +604,16 @@ const SLIDES = [
       if (h % 3 === 0) { font(21, 600, MONO); T(h === 0 ? '12a' : h < 12 ? `${h}a` : h === 12 ? '12p' : `${h-12}p`, PAD + 34 + h * bw + bw / 2, 1160, C.dim, 'center'); }
     });
     const tw = (W - 24) / 2;
-    tile(PAD, 1235, tw, 230, 'BUSIEST DAY', 'SUNDAY', C.lime, '3,162 prompts');
-    tile(PAD + tw + 24, 1235, tw, 230, 'FROM PHONE', '2,424', C.cyan, 'Mobile T3 prompts');
+    tile(PAD, 1235, tw, 230, 'BUSIEST DAY', 'SUNDAY', C.lime, '3,405 prompts');
+    tile(PAD + tw + 24, 1235, tw, 230, 'FROM PHONE', '3,244', C.cyan, 'Mobile T3 prompts');
   },
   () => {
     bg('#0a1f1b', '#0d1024'); chrome('GITHUB 2026', 3);
     font(28, 700, MONO); T('LIVE GITHUB CONTRIBUTION MATRIX', PAD, 255, C.lime);
-    font(174, 900, SANS); T('25,138', PAD - 8, 435, C.txt);
-    font(36, 700, SANS); T('contributions across 336 active days.', PAD, 498, C.lime);
+    font(174, 900, SANS); T('26,542', PAD - 8, 435, C.txt);
+    font(36, 700, SANS); T('contributions across 349 active days.', PAD, 498, C.lime);
     card(PAD, 560, W, 380, 'rgba(196,255,61,0.34)');
-    font(24, 700, MONO); T('52-WEEK DAILY MATRIX', PAD + 32, 610, C.txt); T('PEAK: 1,196 / DAY', 1080 - PAD - 32, 610, C.amber, 'right');
+    font(24, 700, MONO); T('52-WEEK DAILY MATRIX', PAD + 32, 610, C.txt); T('PEAK: 1,197 / DAY', 1080 - PAD - 32, 610, C.amber, 'right');
     let seed = 42; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
     const step = (W - 64) / 52, cell = step - 3.5;
     for (let w = 0; w < 52; w++) for (let d = 0; d < 7; d++) {
@@ -622,10 +622,10 @@ const SLIDES = [
       rr(PAD + 32 + w * step, 650 + d * (cell + 6), cell, cell, 3); X.fill();
     }
     const tw = (W - 24) / 2;
-    tile(PAD, 975, tw, 225, 'PRS MERGED', '1,938', C.cyan, '93% merge rate');
-    tile(PAD + tw + 24, 975, tw, 225, 'STREAK', '190 DAYS', C.lime, 'Unbroken shipping');
-    tile(PAD, 1225, tw, 225, 'LOCAL GIT LOC', '+12.3M', C.amber, '-4.4M deleted');
-    tile(PAD + tw + 24, 1225, tw, 225, 'OWNED REPOS', '296', C.txt, 'Across GitHub');
+    tile(PAD, 975, tw, 225, 'PRS MERGED', '2,258', C.cyan, '94% merge rate');
+    tile(PAD + tw + 24, 975, tw, 225, 'STREAK', '203 DAYS', C.lime, 'Unbroken shipping');
+    tile(PAD, 1225, tw, 225, 'LOCAL GIT LOC', '+12.6M', C.amber, '-4.4M deleted');
+    tile(PAD + tw + 24, 1225, tw, 225, 'OWNED REPOS', '318', C.txt, 'Across GitHub');
   },
   () => {
     bg('#0d1329', '#160d21');
@@ -642,10 +642,10 @@ const SLIDES = [
     font(50, 900, SANS); T('MY YEAR ON DISK 2026', x + w / 2, y, C.ink, 'center'); y += 40;
     font(22, 600, MONO); T('LOCAL-FIRST TELEMETRY RECEIPT', x + w / 2, y, '#4a453c', 'center'); y += 34; dash();
     const rows = [
-      ['VERIFIED TOKENS', '92.7B'], ['EST. API VALUE', '$159,525 (33.2X)'],
-      ['DIRECT PROMPTS', '18,213'], ['GITHUB CONTRIBS', '25,138 (190D)'],
-      ['MERGED PRS', '1,938 / 2,093'], ['LOCAL GIT LOC', '+12.3M / -4.4M'],
-      ['SHELL LEVERAGE', '211.2X AGENT'], ['BROWSER VISITS', '69,723 (1,480 AI)'],
+      ['VERIFIED TOKENS', '110.9B'], ['EST. API VALUE', '$172,956 (36.0X)'],
+      ['DIRECT PROMPTS', '19,976'], ['GITHUB CONTRIBS', '26,542 (203D)'],
+      ['MERGED PRS', '2,258 / 2,390'], ['LOCAL GIT LOC', '+12.6M / -4.4M'],
+      ['SHELL LEVERAGE', '240.6X AGENT'], ['BROWSER VISITS', '69,723 (1,480 AI)'],
     ];
     rows.forEach(r => {
       font(26, 600, MONO); T(r[0], x + pad, y, C.ink);

@@ -4,6 +4,8 @@ Year on Disk: headless Instagram 4:5 carousel + 9:16 MP4 video renderer.
 Zero third-party Python or Node packages required.
 Uses local Chrome/Chromium (via pure-stdlib CDP WebSocket) + ffmpeg + offline procedural WAV synth.
 """
+from __future__ import annotations
+
 import argparse
 import base64
 import hashlib
